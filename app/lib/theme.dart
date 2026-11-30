@@ -30,10 +30,15 @@ abstract final class C {
 /// 테스트에서는 글꼴을 내려받지 않도록 false 로 둔다.
 bool useGoogleFonts = true;
 
-/// 큰 숫자용 굵은 기울임 글꼴 (거리·시간·점수)
-TextStyle numStyle(double size, {Color? color}) => (useGoogleFonts ? GoogleFonts.archivo : TextStyle.new)(
+/// 굵은 글자는 모두 빗썸 고딕 (앱에 포함된 글꼴, pubspec.yaml fonts).
+/// 보통 굵기 글자는 Noto Sans KR 그대로.
+const kBold = 'BithumbGothic';
+
+/// 큰 숫자용 굵은 기울임 글꼴 (거리·시간·점수·'시작') — 빗썸 고딕 기울임
+TextStyle numStyle(double size, {Color? color}) => TextStyle(
+      fontFamily: kBold,
       fontSize: size,
-      fontWeight: FontWeight.w900,
+      fontWeight: FontWeight.w700,
       fontStyle: FontStyle.italic,
       height: 1,
       letterSpacing: -0.02 * size,

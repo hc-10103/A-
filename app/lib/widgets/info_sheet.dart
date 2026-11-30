@@ -40,19 +40,19 @@ class _Body extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('데이터와 설정', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          const Text('데이터와 설정', style: TextStyle(fontSize: 22, fontFamily: kBold, fontWeight: FontWeight.w900)),
           const SizedBox(height: 12),
           if (state != null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('시연 모드', style: TextStyle(fontWeight: FontWeight.w700)),
+              title: const Text('시연 모드', style: TextStyle(fontFamily: kBold, fontWeight: FontWeight.w700)),
               subtitle: const Text('샘플 데이터를 써요. 실제 관측값이 아니에요.'),
               value: state!.demoMode,
               onChanged: state!.loading ? null : state!.setDemoMode,
             ),
           if (d != null) ...[
             const Divider(),
-            const Text('출처', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: C.muted)),
+            const Text('출처', style: TextStyle(fontSize: 14, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.muted)),
             const SizedBox(height: 6),
             if (d.sources.isEmpty) const Text('사용 가능한 데이터 출처가 없어요.'),
             for (final s in d.sources)
@@ -67,7 +67,7 @@ class _Body extends StatelessWidget {
                       margin: const EdgeInsets.only(left: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(99)),
-                      child: const Text('갱신 지연', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: C.warnFg)),
+                      child: const Text('갱신 지연', style: TextStyle(fontSize: 11, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.warnFg)),
                     ),
                 ]),
               ),

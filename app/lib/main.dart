@@ -78,7 +78,7 @@ class _HistoryPlaceholder extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.bar_chart, size: 48, color: C.muted),
               SizedBox(height: 12),
-              Text('기록은 준비 중이에요', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text('기록은 준비 중이에요', style: TextStyle(fontSize: 20, fontFamily: kBold, fontWeight: FontWeight.w900)),
               SizedBox(height: 6),
               Text('러닝을 끝내면 거리·시간·페이스 요약을 보여드려요. 기록을 모아 보는 기능은 다음 단계예요.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: C.muted)),
             ]),

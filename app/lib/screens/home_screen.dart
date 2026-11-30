@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.body),
+          style: const TextStyle(fontSize: 15, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.body),
         ),
         const SizedBox(height: 14),
         _StartControls(
@@ -183,12 +183,12 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
         child: Row(children: [
-          Expanded(child: Text('러닝', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w900, fontSize: 34))),
+          Expanded(child: Text('러닝', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontFamily: kBold, fontWeight: FontWeight.w900, fontSize: 34))),
           if (state.demoMode)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: C.demo, borderRadius: BorderRadius.circular(99)),
-              child: const Text('DEMO', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+              child: const Text('DEMO', style: TextStyle(color: Colors.white, fontSize: 11, fontFamily: kBold, fontWeight: FontWeight.w700)),
             ),
           IconButton(
             tooltip: '데이터 출처와 설정',
@@ -228,12 +228,12 @@ class _RecommendationCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text('오늘의 추천', style: TextStyle(fontSize: 14, color: C.muted)),
-          Text(sentence, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, height: 1.3, fontWeight: FontWeight.w900)),
+          Text(sentence, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, height: 1.3, fontFamily: kBold, fontWeight: FontWeight.w900)),
           Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: rc.bg, borderRadius: BorderRadius.circular(99)),
-              child: Text('${rec.rating} · ${rec.score}점', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: rc.fg)),
+              child: Text('${rec.rating} · ${rec.score}점', style: TextStyle(fontSize: 13, fontFamily: kBold, fontWeight: FontWeight.w700, color: rc.fg)),
             ),
             _Cond(Icons.wb_sunny_outlined, c.weather ?? '날씨 정보 없음'),
             _Cond(Icons.air, c.airQuality == null ? '대기 정보 없음' : '대기 ${c.airQuality}'),
@@ -316,7 +316,7 @@ class _IconCard extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: const TextStyle(fontSize: 13, color: C.muted)),
               const SizedBox(height: 2),
-              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w900)),
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, height: 1.35, fontFamily: kBold, fontWeight: FontWeight.w900)),
               if (body != null) ...[
                 const SizedBox(height: 4),
                 Text(body!, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: C.body)),
@@ -429,7 +429,7 @@ class _StatusCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, color: C.muted, size: 32),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          Text(title, style: const TextStyle(fontSize: 20, fontFamily: kBold, fontWeight: FontWeight.w900)),
           if (body != null) ...[const SizedBox(height: 6), Text(body!, style: const TextStyle(fontSize: 15, height: 1.5, color: C.body))],
           if (child != null) ...[const SizedBox(height: 16), child!],
         ]),
@@ -462,7 +462,7 @@ class _SafetyView extends StatelessWidget {
               child: const Icon(Icons.umbrella, color: C.dangerIcon, size: 30),
             ),
             const SizedBox(height: 14),
-            Text('${top.timeLabel}에는 쉬어가요', style: const TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w900, color: C.dangerFg)),
+            Text('${top.timeLabel}에는 쉬어가요', style: const TextStyle(fontSize: 26, height: 1.3, fontFamily: kBold, fontWeight: FontWeight.w900, color: C.dangerFg)),
             const SizedBox(height: 6),
             Text('$reason 점수와 상관없이 안전을 먼저 봐요.', style: const TextStyle(fontSize: 16, height: 1.5, color: C.dangerFg)),
           ]),
@@ -477,11 +477,11 @@ class _SafetyView extends StatelessWidget {
             const Text('대신 이때는 어때요?', style: TextStyle(fontSize: 14, color: C.muted)),
             const SizedBox(height: 6),
             Row(children: [
-              Expanded(child: Text(alt.timeLabel, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
+              Expanded(child: Text(alt.timeLabel, style: const TextStyle(fontSize: 24, fontFamily: kBold, fontWeight: FontWeight.w900))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: ratingColors(alt.rating).bg, borderRadius: BorderRadius.circular(99)),
-                child: Text('${alt.rating} · ${alt.score}점', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ratingColors(alt.rating).fg)),
+                child: Text('${alt.rating} · ${alt.score}점', style: TextStyle(fontSize: 13, fontFamily: kBold, fontWeight: FontWeight.w700, color: ratingColors(alt.rating).fg)),
               ),
             ]),
             if (alt.reasons.isNotEmpty) ...[
@@ -497,7 +497,7 @@ class _SafetyView extends StatelessWidget {
         style: FilledButton.styleFrom(backgroundColor: C.ink, minimumSize: const Size.fromHeight(60), shape: const StadiumBorder()),
         onPressed: onOpenGoal,
         icon: const Icon(Icons.schedule),
-        label: const Text('다른 시간 고르기', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        label: const Text('다른 시간 고르기', style: TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
       ),
       _SourcesLine(data: data),
       const SizedBox(height: 24),

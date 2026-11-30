@@ -78,7 +78,7 @@ class _Badge extends StatelessWidget {
         ),
         child: Text(
           '개략도 · 위치·축척은 실제와 달라요',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: dark ? Colors.white : const Color(0xFF3D4842)),
+          style: TextStyle(fontSize: 11, fontFamily: kBold, fontWeight: FontWeight.w700, color: dark ? Colors.white : const Color(0xFF3D4842)),
         ),
       );
 }
@@ -202,7 +202,7 @@ class _MapPainter extends CustomPainter {
   }
 
   void _text(Canvas canvas, String text, Offset center, double size, Color color, {bool bold = false, Color? halo}) {
-    final style = TextStyle(fontSize: size, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: color);
+    final style = TextStyle(fontSize: size, fontFamily: bold ? kBold : null, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: color);
     if (halo != null) {
       final h = TextPainter(
         text: TextSpan(text: text, style: style.copyWith(foreground: Paint()

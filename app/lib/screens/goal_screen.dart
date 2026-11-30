@@ -27,7 +27,7 @@ class _GoalScreenState extends State<GoalScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
             child: Row(children: [
-              const Expanded(child: Text('오늘 목표', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900))),
+              const Expanded(child: Text('오늘 목표', style: TextStyle(fontSize: 28, fontFamily: kBold, fontWeight: FontWeight.w900))),
               IconButton(tooltip: '닫기', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
             ]),
           ),
@@ -49,7 +49,7 @@ class _GoalScreenState extends State<GoalScreen> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Icon(a == Activity.run ? Icons.directions_run : Icons.directions_walk, size: 32),
                         const SizedBox(height: 6),
-                        Text(a.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        Text(a.label, style: const TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                 ],
@@ -95,7 +95,7 @@ class _GoalScreenState extends State<GoalScreen> {
                           TimePreference.any: Icons.schedule,
                         }[t], size: 22),
                         const SizedBox(width: 8),
-                        Text(t.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        Text(t.label, style: const TextStyle(fontSize: 16, fontFamily: kBold, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                 ],
@@ -111,7 +111,7 @@ class _GoalScreenState extends State<GoalScreen> {
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: C.ink, minimumSize: const Size.fromHeight(60), shape: const StadiumBorder()),
                 onPressed: () => Navigator.pop(context, goal),
-                child: const Text('이 목표로 추천 받기', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                child: const Text('이 목표로 추천 받기', style: TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
@@ -131,7 +131,7 @@ class _Question extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Semantics(header: true, child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+          Semantics(header: true, child: Text(title, style: const TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700))),
           const SizedBox(height: 10),
           LayoutBuilder(builder: (context, box) {
             final w = (box.maxWidth - 10 * (columns - 1)) / columns;

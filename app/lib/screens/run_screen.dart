@@ -161,7 +161,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
                       onPressed: () => _pages.animateToPage(i, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                       style: TextButton.styleFrom(foregroundColor: _page == i ? Colors.white : const Color(0xFF7FA390), minimumSize: const Size(64, 44)),
                       icon: Icon(Icons.circle, size: 8, color: _page == i ? Colors.white : const Color(0xFF7FA390)),
-                      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      label: Text(label, style: const TextStyle(fontFamily: kBold, fontWeight: FontWeight.w700)),
                     ),
                 ]),
               ]),
@@ -193,7 +193,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         const SizedBox(height: 16),
         _GpsStatus(tracker: _t, onOpenSettings: () => widget.location.openSettings(_t.access!)),
         const SizedBox(height: 8),
-        if (_t.paused) const Text('일시정지됨', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.lime)),
+        if (_t.paused) const Text('일시정지됨', style: TextStyle(fontSize: 15, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.lime)),
         // 큰 숫자는 남는 높이를 다 쓰고, 화면이 짧으면(작은 폰·큰 글씨) 그만큼 줄어든다
         Expanded(
           child: Semantics(
@@ -207,7 +207,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-        Text(bigLabel, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.brandSub)),
+        Text(bigLabel, maxLines: 1, style: const TextStyle(fontSize: 20, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.brandSub)),
         const SizedBox(height: 12),
         Text('${course.name} ${course.distanceKm.toStringAsFixed(2)}km', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: C.brandSub)),
         const SizedBox(height: 16),
@@ -285,7 +285,7 @@ class _GpsStatus extends StatelessWidget {
               TextButton(
                 onPressed: onOpenSettings,
                 style: TextButton.styleFrom(foregroundColor: C.lime, minimumSize: const Size(64, 44)),
-                child: const Text('위치 켜기', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: const Text('위치 켜기', style: TextStyle(fontFamily: kBold, fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
@@ -324,7 +324,7 @@ class _SummaryRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
           SizedBox(width: 88, child: Text(label, style: const TextStyle(color: C.muted))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(value, style: const TextStyle(fontFamily: kBold, fontWeight: FontWeight.w700))),
         ]),
       );
 }
@@ -390,7 +390,7 @@ class _RoundButton extends StatelessWidget {
               height: size,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icon, color: fg, size: label == null ? size * 0.46 : 30),
-                if (label != null) Text(label!, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w700)),
+                if (label != null) Text(label!, style: TextStyle(color: fg, fontSize: 13, fontFamily: kBold, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),

@@ -93,7 +93,7 @@ class _RouteScreenState extends State<RouteScreen> {
                             side: BorderSide(color: sel ? C.ink : C.chipLine),
                             selectedColor: C.ink,
                             backgroundColor: Colors.white,
-                            labelStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: sel ? Colors.white : C.ink),
+                            labelStyle: TextStyle(fontSize: 15, fontFamily: kBold, fontWeight: FontWeight.w700, color: sel ? Colors.white : C.ink),
                             label: Row(mainAxisSize: MainAxisSize.min, children: [
                               Text(c.name),
                               if (c.id == recommended?.id) ...[
@@ -113,7 +113,7 @@ class _RouteScreenState extends State<RouteScreen> {
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(course.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                          Text(course.name, style: const TextStyle(fontSize: 28, fontFamily: kBold, fontWeight: FontWeight.w900)),
                           Text(distanceDiffText(course.distanceKm, s.goal.km), style: const TextStyle(fontSize: 15, color: C.muted)),
                         ]),
                       ),
@@ -153,7 +153,7 @@ class _RouteScreenState extends State<RouteScreen> {
                     onPressed: () => widget.onStart(course),
                     icon: const Icon(Icons.play_arrow),
                     // 공식 코스 이름은 모두 '~길'(받침 ㄹ)로 끝나 조사는 '로'
-                    label: Text('${course.name}로 시작', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    label: Text('${course.name}로 시작', style: const TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ]),
@@ -174,6 +174,6 @@ class _StopChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(color: first ? C.lime : C.soft, borderRadius: BorderRadius.circular(99)),
-        child: Text(text, style: TextStyle(fontSize: 13, fontWeight: first ? FontWeight.w700 : FontWeight.w500, color: C.ink)),
+        child: Text(text, style: TextStyle(fontSize: 13, fontFamily: first ? kBold : null, fontWeight: first ? FontWeight.w700 : FontWeight.w500, color: C.ink)),
       );
 }

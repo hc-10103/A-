@@ -62,6 +62,16 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 굵은 글자 전용 글꼴 (빗썸 고딕, SIL OFL 1.1 — assets/fonts/BithumbGothic-OFL.txt)
+  fonts:
+    - family: BithumbGothic
+      fonts:
+        - asset: assets/fonts/BithumbGothic-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BithumbGothic-BoldItalic.ttf
+          weight: 700
+          style: italic
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
