@@ -62,6 +62,8 @@ class _ParkMapViewState extends State<ParkMapView> {
     return Stack(fit: StackFit.expand, children: [
       if (_real)
         _KakaoMap(
+          // 코스를 바꾸면 지도를 새로 만들어 그 코스의 핀을 찾는다
+          key: ValueKey(widget.course.id),
           dark: widget.tone == MapTone.dark,
           waypoints: routeOf(widget.course).waypoints,
           onFallback: () => setState(() => _real = false),
@@ -72,25 +74,53 @@ class _ParkMapViewState extends State<ParkMapView> {
         alignment: Alignment.topLeft,
         child: Padding(padding: widget.togglePadding, child: _Toggle(real: _real, onChanged: (v) => setState(() => _real = v))),
       ),
-      if (_real)
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-            child: Material(
-              color: Colors.white.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(12),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Text(
-                  '핀은 장소 검색 위치예요. 공식 경로 좌표가 아니므로 핀을 선으로 잇지 않았어요.',
-                  style: TextStyle(fontSize: 12, height: 1.35, color: C.body),
-                ),
-              ),
+    ]);
+  }
+}
+
+/// 러닝 탭(홈) 배경용 흐린 지도: 카카오맵 + 경유지 번호 핀만, 손으로 조작하지 않음.
+/// 키가 없거나 지도를 못 불러오면 개략도를 흐리게 보여준다.
+class ParkMapBackground extends StatefulWidget {
+  const ParkMapBackground({super.key, required this.course});
+  final Course course;
+
+  @override
+  State<ParkMapBackground> createState() => _ParkMapBackgroundState();
+}
+
+class _ParkMapBackgroundState extends State<ParkMapBackground> {
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final real = kakaoJsKey.isNotEmpty && !_failed;
+    return IgnorePointer(
+      child: Stack(fit: StackFit.expand, children: [
+        if (real)
+          _KakaoMap(
+            // 코스가 바뀌면 핀을 새로 찾는다
+            key: ValueKey(widget.course.id),
+            dark: false,
+            background: true,
+            waypoints: routeOf(widget.course).waypoints,
+            onFallback: () => setState(() => _failed = true),
+          )
+        else
+          Opacity(opacity: 0.55, child: CourseMap(course: widget.course, tone: MapTone.faint, labels: false, badge: false)),
+        // 위쪽은 화면 바탕색으로 서서히 덮어 카드·글자가 잘 읽히게
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              // 위(카드 쪽)와 아래(시작 버튼 쪽)는 진하게 덮고 가운데만 지도가 비친다
+              stops: [0, 0.3, 0.55, 0.85],
+              colors: [C.ground, Color(0x8CF7F7F4), Color(0x8CF7F7F4), Color(0xF2F7F7F4)],
             ),
           ),
         ),
-    ]);
+      ]),
+    );
   }
 }
 
@@ -136,8 +166,11 @@ class _Toggle extends StatelessWidget {
 
 /// 카카오맵 JavaScript SDK를 WebView 안에서 띄운다.
 class _KakaoMap extends StatefulWidget {
-  const _KakaoMap({required this.dark, required this.waypoints, required this.onFallback});
+  const _KakaoMap({super.key, required this.dark, required this.waypoints, required this.onFallback, this.background = false});
   final bool dark;
+
+  /// 배경용: 안내 문구·이름표·로딩/실패 카드 없이 번호 핀만, 실패하면 바로 개략도로
+  final bool background;
   final List<String> waypoints;
   final VoidCallback onFallback;
 
@@ -170,6 +203,8 @@ class _KakaoMapState extends State<_KakaoMap> {
     if (!mounted) return;
     _timeout?.cancel();
     setState(() => _load = l);
+    // 배경 지도는 실패 카드를 띄우지 않고 바로 개략도로
+    if (l == _Load.failed && widget.background) widget.onFallback();
   }
 
   @override
@@ -189,6 +224,7 @@ class _KakaoMapState extends State<_KakaoMap> {
 </head><body><div id="map"></div>
 <script>
   var waypointNames = ${jsonEncode(widget.waypoints)};
+  var background = ${widget.background};
   var searchAliases = {
     '몽촌토성 중심': '몽촌토성',
     '몽촌토성 순환': '몽촌토성 산책로',
@@ -197,8 +233,8 @@ class _KakaoMapState extends State<_KakaoMap> {
   var parkBounds = { minLat: 37.514, maxLat: 37.529, minLng: 127.112, maxLng: 127.133 };
 
   function escapeHtml(value) {
-    return String(value).replace(/[&<>\"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[c];
+    return String(value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
@@ -213,7 +249,7 @@ class _KakaoMapState extends State<_KakaoMap> {
       waypointNames.forEach(function (name, index) {
         var key = searchAliases[name] || name;
         if (!groups[key]) groups[key] = { query: key, names: [], orders: [] };
-        groups[key].names.push(name);
+        if (groups[key].names.indexOf(name) < 0) groups[key].names.push(name);
         groups[key].orders.push(index + 1);
       });
       var searches = Object.keys(groups).map(function (key) { return groups[key]; });
@@ -221,8 +257,9 @@ class _KakaoMapState extends State<_KakaoMap> {
       function searchNext(index) {
         if (index >= searches.length) {
           if (found > 0) map.setBounds(bounds);
+          if (background) { MapStatus.postMessage('ready:' + found + '/' + waypointNames.length); return; }
           var pinNotice = document.createElement('div');
-          pinNotice.style.cssText = 'position:absolute;left:12px;right:12px;bottom:12px;background:#ffffffed;color:#24342e;padding:8px 12px;border-radius:10px;font:12px/1.4 sans-serif;text-align:center;box-shadow:0 2px 8px #0002;z-index:10';
+          pinNotice.style.cssText = 'position:absolute;left:12px;right:12px;bottom:28px;background:#ffffffed;color:#24342e;padding:8px 12px;border-radius:10px;font:12px/1.4 sans-serif;text-align:center;box-shadow:0 2px 8px #0002;z-index:10';
           pinNotice.textContent = waypointNames.length
             ? found + '/' + waypointNames.length + '개 경유지 핀 · 장소 대표 위치이며 코스 경로선은 아님'
             : '공식 안내에 개별 경유지가 없어 핀을 표시하지 않았어요';
@@ -241,12 +278,24 @@ class _KakaoMapState extends State<_KakaoMap> {
               var position = new kakao.maps.LatLng(Number(hit.y), Number(hit.x));
               var orderLabel = item.orders.join('·');
               var displayName = item.names.join(' / ');
+              if (background) {
+                // 배경: 이름표 없이 번호 동그라미만
+                new kakao.maps.CustomOverlay({
+                  map: map,
+                  position: position,
+                  content: '<div style="min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:#0F6B42;color:#fff;border:2px solid #fff;font:700 11px/18px sans-serif;text-align:center;box-shadow:0 1px 4px #0003">' + orderLabel + '</div>'
+                });
+                bounds.extend(position);
+                found += item.orders.length;
+                searchNext(index + 1);
+                return;
+              }
               new kakao.maps.Marker({ map: map, position: position, title: orderLabel + ' ' + displayName });
               new kakao.maps.CustomOverlay({
                 map: map,
                 position: position,
                 yAnchor: 1.35,
-                content: '<div style=\"background:#183b31;color:#fff;border:2px solid #fff;border-radius:14px;padding:4px 8px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 7px #0004\">' + orderLabel + ' ' + escapeHtml(displayName) + '</div>'
+                content: '<div style="background:#183b31;color:#fff;border:2px solid #fff;border-radius:14px;padding:4px 8px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 7px #0004">' + orderLabel + ' ' + escapeHtml(displayName) + '</div>'
               });
               bounds.extend(position);
               found += item.orders.length;
@@ -273,11 +322,11 @@ class _KakaoMapState extends State<_KakaoMap> {
         child: WebViewWidget(
           controller: _web,
           // 지도 안에서는 끌기·확대가 지도로 가게 (러닝 화면의 좌우 넘김보다 우선)
-          gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)},
+          gestureRecognizers: widget.background ? const {} : {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)},
         ),
       ),
-      if (_load == _Load.loading) const Center(child: CircularProgressIndicator()),
-      if (_load == _Load.failed)
+      if (_load == _Load.loading && !widget.background) const Center(child: CircularProgressIndicator()),
+      if (_load == _Load.failed && !widget.background)
         Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

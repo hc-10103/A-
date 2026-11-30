@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
-import '../widgets/course_map.dart';
+import '../widgets/park_map.dart';
 import '../widgets/info_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -40,18 +40,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return Stack(
           children: [
             if (course != null && !safety)
-              Positioned.fill(
-                top: 330,
-                child: Opacity(
-                  opacity: 0.55,
-                  child: ShaderMask(
-                    shaderCallback: (r) =>
-                        const LinearGradient(begin: Alignment.topCenter, end: Alignment(0, -0.4), colors: [Colors.transparent, Colors.black]).createShader(r),
-                    blendMode: BlendMode.dstIn,
-                    child: CourseMap(course: course, tone: MapTone.faint, labels: false, badge: false),
-                  ),
-                ),
-              ),
+              // 코스 경유지 번호 핀이 찍힌 흐린 카카오맵 (키가 없으면 개략도)
+              Positioned.fill(top: 300, child: ParkMapBackground(course: course)),
             SafeArea(
               bottom: false,
               child: RefreshIndicator(
