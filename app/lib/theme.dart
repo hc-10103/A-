@@ -1,6 +1,5 @@
 // 디자인 캔버스(OLPARK RUN Flutter 앱)의 색·글꼴을 그대로 옮긴 테마.
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 abstract final class C {
   static const ground = Color(0xFFF7F7F4);
@@ -27,14 +26,13 @@ abstract final class C {
   static const goodFg = Color(0xFF145534);
 }
 
-/// 테스트에서는 글꼴을 내려받지 않도록 false 로 둔다.
-bool useGoogleFonts = true;
+/// 앱 전체 글꼴: G마켓 산스 하나 (앱에 포함, pubspec.yaml fonts). 굵기만 다르게 쓴다.
+const kFont = 'GmarketSans';
 
-/// 굵은 글자는 모두 빗썸 고딕 (앱에 포함된 글꼴, pubspec.yaml fonts).
-/// 보통 굵기 글자는 Noto Sans KR 그대로.
-const kBold = 'BithumbGothic';
+/// 굵은 글자에 붙여 온 이름 — 이제 같은 글꼴이라 kFont 와 같다.
+const kBold = kFont;
 
-/// 큰 숫자용 굵은 기울임 글꼴 (거리·시간·점수·'시작') — 빗썸 고딕 기울임
+/// 큰 숫자용 굵은 기울임 (거리·시간·점수·'시작') — G마켓 산스 Bold, 기울임은 기울여 그린다
 TextStyle numStyle(double size, {Color? color}) => TextStyle(
       fontFamily: kBold,
       fontSize: size,
@@ -48,10 +46,11 @@ TextStyle numStyle(double size, {Color? color}) => TextStyle(
 ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: kFont,
     colorScheme: ColorScheme.fromSeed(seedColor: C.brand, primary: C.brand, surface: C.ground),
     scaffoldBackgroundColor: C.ground,
   );
-  final text = (useGoogleFonts ? GoogleFonts.notoSansKrTextTheme(base.textTheme) : base.textTheme).apply(bodyColor: C.ink, displayColor: C.ink);
+  final text = base.textTheme.apply(fontFamily: kFont, bodyColor: C.ink, displayColor: C.ink);
   return base.copyWith(
     textTheme: text,
     navigationBarTheme: const NavigationBarThemeData(

@@ -11,7 +11,6 @@ import 'package:olpark_run/api.dart';
 import 'package:olpark_run/app_state.dart';
 import 'package:olpark_run/location.dart';
 import 'package:olpark_run/main.dart';
-import 'package:olpark_run/theme.dart';
 
 import 'fakes.dart';
 
@@ -37,7 +36,6 @@ class _BrokenGps extends FakeLocation {
 }
 
 void main() {
-  setUp(() => useGoogleFonts = false);
 
   final cases = [
     for (final p in _phones) (p, 1.0, false),

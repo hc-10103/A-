@@ -36,7 +36,6 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   http: ^1.6.0
-  google_fonts: ^9.0.0
   url_launcher: ^6.3.3
   geolocator: ^14.1.2
   webview_flutter: ^4.14.1
@@ -63,15 +62,17 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # 굵은 글자 전용 글꼴 (빗썸 고딕, SIL OFL 1.1 — assets/fonts/BithumbGothic-OFL.txt)
+  # 앱 전체 글꼴: G마켓 산스 (SIL OFL 1.1 — assets/fonts/GmarketSans-OFL.txt)
+  # 보통 글자(400)는 Medium, 가는 글자(300)는 Light, 굵은 글자(600 이상)는 Bold 로 나온다.
   fonts:
-    - family: BithumbGothic
+    - family: GmarketSans
       fonts:
-        - asset: assets/fonts/BithumbGothic-Bold.ttf
+        - asset: assets/fonts/GmarketSans-Light.ttf
+          weight: 300
+        - asset: assets/fonts/GmarketSans-Medium.ttf
+          weight: 400
+        - asset: assets/fonts/GmarketSans-Bold.ttf
           weight: 700
-        - asset: assets/fonts/BithumbGothic-BoldItalic.ttf
-          weight: 700
-          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:

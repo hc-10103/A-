@@ -8,7 +8,6 @@ import 'package:olpark_run/api.dart';
 import 'package:olpark_run/app_state.dart';
 import 'package:olpark_run/location.dart';
 import 'package:olpark_run/main.dart';
-import 'package:olpark_run/theme.dart';
 
 import 'fakes.dart';
 
@@ -70,7 +69,6 @@ Future<void> _pump(WidgetTester tester, AppState state) async {
 }
 
 void main() {
-  setUp(() => useGoogleFonts = false);
 
   testWidgets('home shows the recommendation sentence, start button and DEMO badge', (tester) async {
     await _pump(tester, _state(_backend()));
