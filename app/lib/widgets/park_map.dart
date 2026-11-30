@@ -1,12 +1,13 @@
 // 카카오맵(실제 지도) ↔ 코스 개략도 전환.
 //
-// - 카카오맵은 올림픽공원 주변 실제 지도만 보여준다. 코스 경로 좌표는 아직 검증되지 않아
-//   (shared/courses.json coordinates_status) 실제 지도 위에 코스 선을 그리지 않는다.
-//   코스 경로는 '개략도'로 전환해서 본다.
+// - 공식 안내의 경유지 이름을 Kakao Maps JS Places 검색으로 좌표화해 번호 핀으로 표시한다.
+//   검색결과가 없는 경유지는 생략한다. 핀은 장소 검색 대표점이며 공식 코스 경로 좌표가 아니다.
+//   검증된 경로 좌표가 없으므로 핀을 선으로 잇지 않는다.
 // - 키: app/.env 의 KAKAO_JS_KEY (flutter run --dart-define-from-file=.env). 공개용 JavaScript 키이며
 //   카카오 디벨로퍼스 > JavaScript 키 > JavaScript SDK 도메인에 _kakaoOrigin 이 등록돼 있어야 지도가 뜬다.
 // - 키가 없으면(테스트 포함) 개략도만 보여준다.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models.dart';
+import '../course_route.dart';
 import '../theme.dart';
 import 'course_map.dart';
 
@@ -58,7 +60,14 @@ class _ParkMapViewState extends State<ParkMapView> {
     );
     if (kakaoJsKey.isEmpty) return schematic;
     return Stack(fit: StackFit.expand, children: [
-      if (_real) _KakaoMap(dark: widget.tone == MapTone.dark, onFallback: () => setState(() => _real = false)) else schematic,
+      if (_real)
+        _KakaoMap(
+          dark: widget.tone == MapTone.dark,
+          waypoints: routeOf(widget.course).waypoints,
+          onFallback: () => setState(() => _real = false),
+        )
+      else
+        schematic,
       Align(
         alignment: Alignment.topLeft,
         child: Padding(padding: widget.togglePadding, child: _Toggle(real: _real, onChanged: (v) => setState(() => _real = v))),
@@ -74,7 +83,7 @@ class _ParkMapViewState extends State<ParkMapView> {
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Text(
-                  '코스 좌표를 확인하기 전이라 실제 지도에는 코스 선을 그리지 않아요. 경로는 \'개략도\'에서 보세요.',
+                  '핀은 장소 검색 위치예요. 공식 경로 좌표가 아니므로 핀을 선으로 잇지 않았어요.',
                   style: TextStyle(fontSize: 12, height: 1.35, color: C.body),
                 ),
               ),
@@ -127,8 +136,9 @@ class _Toggle extends StatelessWidget {
 
 /// 카카오맵 JavaScript SDK를 WebView 안에서 띄운다.
 class _KakaoMap extends StatefulWidget {
-  const _KakaoMap({required this.dark, required this.onFallback});
+  const _KakaoMap({required this.dark, required this.waypoints, required this.onFallback});
   final bool dark;
+  final List<String> waypoints;
   final VoidCallback onFallback;
 
   @override
@@ -148,10 +158,10 @@ class _KakaoMapState extends State<_KakaoMap> {
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(widget.dark ? C.brand : C.ground)
-      ..addJavaScriptChannel('MapStatus', onMessageReceived: (m) => _set(m.message == 'ready' ? _Load.ready : _Load.failed))
+      ..addJavaScriptChannel('MapStatus', onMessageReceived: (m) => _set(m.message.startsWith('ready:') ? _Load.ready : _Load.failed))
       // baseUrl 이 카카오에 등록한 JavaScript SDK 도메인과 같아야 한다
       ..loadHtmlString(_html(), baseUrl: _kakaoOrigin);
-    _timeout = Timer(const Duration(seconds: 12), () {
+    _timeout = Timer(const Duration(seconds: 25), () {
       if (_load == _Load.loading) _set(_Load.failed);
     });
   }
@@ -174,15 +184,82 @@ class _KakaoMapState extends State<_KakaoMap> {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body,#map{margin:0;padding:0;width:100%;height:100%;}</style>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=$kakaoJsKey&autoload=false"
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=$kakaoJsKey&autoload=false&libraries=services"
         onerror="MapStatus.postMessage('error')"></script>
 </head><body><div id="map"></div>
 <script>
+  var waypointNames = ${jsonEncode(widget.waypoints)};
+  var searchAliases = {
+    '몽촌토성 중심': '몽촌토성',
+    '몽촌토성 순환': '몽촌토성 산책로',
+    '움집터전시관': '백제집자리전시관'
+  };
+  var parkBounds = { minLat: 37.514, maxLat: 37.529, minLng: 127.112, maxLng: 127.133 };
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>\"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   try {
     kakao.maps.load(function () {
       var center = new kakao.maps.LatLng(${_parkCenter.lat}, ${_parkCenter.lng});
       var map = new kakao.maps.Map(document.getElementById('map'), { center: center, level: 5 });
-      kakao.maps.event.addListener(map, 'tilesloaded', function () { MapStatus.postMessage('ready'); });
+      var places = new kakao.maps.services.Places();
+      var bounds = new kakao.maps.LatLngBounds();
+      var found = 0;
+      var groups = {};
+      waypointNames.forEach(function (name, index) {
+        var key = searchAliases[name] || name;
+        if (!groups[key]) groups[key] = { query: key, names: [], orders: [] };
+        groups[key].names.push(name);
+        groups[key].orders.push(index + 1);
+      });
+      var searches = Object.keys(groups).map(function (key) { return groups[key]; });
+
+      function searchNext(index) {
+        if (index >= searches.length) {
+          if (found > 0) map.setBounds(bounds);
+          var pinNotice = document.createElement('div');
+          pinNotice.style.cssText = 'position:absolute;left:12px;right:12px;bottom:12px;background:#ffffffed;color:#24342e;padding:8px 12px;border-radius:10px;font:12px/1.4 sans-serif;text-align:center;box-shadow:0 2px 8px #0002;z-index:10';
+          pinNotice.textContent = waypointNames.length
+            ? found + '/' + waypointNames.length + '개 경유지 핀 · 장소 대표 위치이며 코스 경로선은 아님'
+            : '공식 안내에 개별 경유지가 없어 핀을 표시하지 않았어요';
+          document.body.appendChild(pinNotice);
+          MapStatus.postMessage('ready:' + found + '/' + waypointNames.length);
+          return;
+        }
+        var item = searches[index];
+        places.keywordSearch(item.query + ' 올림픽공원', function (results, status) {
+          if (status === kakao.maps.services.Status.OK) {
+            var hit = results.find(function (place) {
+              var lat = Number(place.y), lng = Number(place.x);
+              return lat >= parkBounds.minLat && lat <= parkBounds.maxLat && lng >= parkBounds.minLng && lng <= parkBounds.maxLng;
+            });
+            if (hit) {
+              var position = new kakao.maps.LatLng(Number(hit.y), Number(hit.x));
+              var orderLabel = item.orders.join('·');
+              var displayName = item.names.join(' / ');
+              new kakao.maps.Marker({ map: map, position: position, title: orderLabel + ' ' + displayName });
+              new kakao.maps.CustomOverlay({
+                map: map,
+                position: position,
+                yAnchor: 1.35,
+                content: '<div style=\"background:#183b31;color:#fff;border:2px solid #fff;border-radius:14px;padding:4px 8px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 7px #0004\">' + orderLabel + ' ' + escapeHtml(displayName) + '</div>'
+              });
+              bounds.extend(position);
+              found += item.orders.length;
+            }
+          }
+          searchNext(index + 1);
+        }, { location: center });
+      }
+
+      kakao.maps.event.addListener(map, 'tilesloaded', function () {
+        if (searches.length === 0) MapStatus.postMessage('ready:0/0');
+      });
+      searchNext(0);
     });
   } catch (e) { MapStatus.postMessage('error'); }
 </script>
