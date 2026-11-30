@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'course_facts.dart';
 import 'models.dart';
+import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/route_screen.dart';
 import 'screens/run_screen.dart';
@@ -38,12 +39,12 @@ class _AppShellState extends State<AppShell> {
 
   void _run(RunPlan plan) => Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => RunScreen(course: plan.course, location: widget.state.location, targetKm: plan.targetKm, planLabel: plan.label, free: plan.free),
+      builder: (_) => RunScreen(course: plan.course, location: widget.state.location, targetKm: plan.targetKm, planLabel: plan.label, free: plan.free, onSave: widget.state.saveRecord),
     ),
   );
 
   void _walk(Course course) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunScreen(course: course, location: widget.state.location, walking: true)));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunScreen(course: course, location: widget.state.location, walking: true, onSave: widget.state.saveRecord)));
 
   void _openCourse(Course course) => Navigator.of(context).push(
     MaterialPageRoute(
@@ -56,7 +57,7 @@ class _AppShellState extends State<AppShell> {
         body: IndexedStack(index: _tab, children: [
           HomeScreen(state: widget.state, onRun: _run),
           WalkScreen(state: widget.state, onOpenCourse: _openCourse, onWalk: _walk),
-          const _HistoryPlaceholder(),
+          HistoryScreen(state: widget.state),
         ]),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
@@ -66,26 +67,6 @@ class _AppShellState extends State<AppShell> {
             NavigationDestination(icon: Icon(Icons.directions_walk_outlined), selectedIcon: Icon(Icons.directions_walk), label: '산책'),
             NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: '기록'),
           ],
-        ),
-      );
-}
-
-class _HistoryPlaceholder extends StatelessWidget {
-  const _HistoryPlaceholder();
-
-  @override
-  Widget build(BuildContext context) => const SafeArea(
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.all(32),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.bar_chart, size: 48, color: C.muted),
-              SizedBox(height: 12),
-              Text('기록은 준비 중이에요', style: TextStyle(fontSize: 20, fontFamily: kBold, fontWeight: FontWeight.w900)),
-              SizedBox(height: 6),
-              Text('러닝을 끝내면 거리·시간·페이스 요약을 보여드려요. 기록을 모아 보는 기능은 다음 단계예요.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: C.muted)),
-            ]),
-          ),
         ),
       );
 }
