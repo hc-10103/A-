@@ -2,7 +2,7 @@
   "_meta": {
     "note": "코스명·거리·구간 설명은 한국체육산업개발 공식 산책/조깅 코스 안내를 기준으로 정리했습니다.",
     "source_url": "https://www.ksponco.or.kr/menu.es?mid=a20202000000",
-    "coordinates_status": "미확보 — 공식 지도는 안내 페이지에서 확인하며, 검증되지 않은 좌표는 포함하지 않습니다.",
+    "coordinates_status": "공식 경로 선 좌표는 미확보. 모바일 앱은 공식 경유지명을 카카오 장소 검색으로 찾아 번호 핀만 표시합니다. 검색 좌표는 장소 대표점이며 공식 경로 좌표가 아닙니다.",
     "verified_fields": ["name", "distance_km", "route_summary", "course_characteristics"]
   },
   "courses": [

@@ -34,7 +34,9 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000 # iOS 시뮬레이�
 
 - `app/.env`(커밋 금지, `.gitignore`)에 `KAKAO_JS_KEY=<JavaScript 키>`와 `API_BASE_URL=...`을 넣고 `flutter run --dart-define-from-file=.env`로 실행한다.
 - 카카오 디벨로퍼스 → 앱 → 플랫폼 키 → JavaScript 키 → **JavaScript SDK 도메인**에 `http://localhost:5173`이 등록돼 있어야 한다 (앱 WebView의 출처, `lib/widgets/park_map.dart`의 `_kakaoOrigin`).
-- 키가 없으면 개략도만 나온다. 코스 좌표가 검증되기 전이라 실제 지도에는 코스 선을 그리지 않는다.
+- 카카오맵에서는 선택 코스의 공식 경유지 이름을 장소 검색해 번호 핀으로 표시한다. 검색 결과가 공원 경계 밖이면 제외한다.
+- 핀 좌표는 검색된 장소의 대표 위치다. 공식 코스 경로 좌표가 아니므로 핀을 선으로 연결하지 않는다. 검색되지 않은 경유지는 생략한다.
+- 키가 없으면 개략도만 나온다.
 
 ## 테스트
 
@@ -64,7 +66,7 @@ Flutter 3.50부터 Material 위젯은 `package:material_ui/material_ui.dart`에�
 ## 정확성 원칙 (팀 문서 0절)
 
 - 혼잡도는 항상 '공원 전체'로 표시. 코스별 혼잡도처럼 쓰지 않음
-- 지도는 **개략도** 배지 고정. 공식 좌표가 생기면 `CourseMap`을 flutter_map 등으로 교체
+- 지도는 카카오 장소 검색 결과를 경유지 번호 핀으로 보여주고, 검색된 대표 위치를 공식 코스 경로로 오인하지 않게 안내
 - 위치 권한이 없거나 GPS를 못 받으면 거리·페이스는 '—', 시간만 기록하고 '위치 켜기' 안내
 - 데모 모드면 DEMO 배지와 '샘플 데이터' 출처를 홈에 표시
 - 추천의 주의사항(영하·심야·공연 등)은 카드에 한 줄, 카드를 누르면 이유·주의사항 전부. 행사 카드를 누르면 오늘 행사 전체 목록
@@ -89,5 +91,6 @@ Flutter 3.50부터 Material 위젯은 `package:material_ui/material_ui.dart`에�
 - [ ] 실제 기기에서 GPS 정확도·백그라운드 기록 확인
 - [ ] 러닝 기록 저장·기록 탭
 - [ ] 알림(내일 아침 추천 시간 알림)
-- [ ] (C) 코스 공식 좌표 → 실제 지도
+- [x] (C) 코스 경유지 카카오 장소 검색 핀 (경로 선 좌표와 구분)
+- [ ] (C) 공식 코스 경로 좌표 수집·검증 후 실제 경로 선 표시
 - [ ] 배포용 https 백엔드 주소 (지금은 개발용 http 허용: Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`)
