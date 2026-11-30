@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "note": "검증된 보행로 구간만 등록합니다. 장소 검색 핀이나 개략도 위치는 경로 좌표로 사용하지 않습니다.",
+    "coordinate_system": "WGS84",
+    "source_url": "https://www.ksponco.or.kr/menu.es?mid=a20202000000",
+    "status": "awaiting_verified_segments"
+  },
+  "nodes": [],
+  "segments": []
+}

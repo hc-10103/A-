@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Query
 
-from . import data_sources as ds
+from . import data_sources as ds, route_composer
 from . import kopis, kspo
 from .recommender import build_recommendations, pick_course, preference_unavailable_note
 from .schemas import Course, Event, RecommendationRequest, RecommendationResponse
@@ -29,6 +29,25 @@ def health() -> dict:
 @router.get("/courses", response_model=list[Course])
 def courses() -> list[dict]:
     return ds.load_courses()
+
+
+@router.get("/routes/custom")
+def custom_routes(
+    target_distance_km: float = Query(gt=0, le=50),
+    avoid_lat: float | None = Query(default=None, ge=-90, le=90),
+    avoid_lng: float | None = Query(default=None, ge=-180, le=180),
+    avoid_radius_m: float = Query(default=250, ge=0, le=5000),
+) -> dict:
+    """Find loop routes from verified trail segments; never invent missing geometry."""
+    avoid_near = (avoid_lat, avoid_lng) if avoid_lat is not None and avoid_lng is not None else None
+    network = route_composer.load_network()
+    routes = route_composer.compose_routes(network, target_distance_km, avoid_near=avoid_near, avoid_radius_m=avoid_radius_m)
+    return {
+        "status": "ready" if routes else "network_unavailable",
+        "routes": routes,
+        "message": None if routes else "검증된 보행로 구간 데이터가 없어 조합 경로를 만들 수 없습니다. 공식 코스를 이용해 주세요.",
+        "disclaimer": "행사장 회피는 좌표 반경 기준이며 소음이나 실제 혼잡을 예측하지 않습니다.",
+    }
 
 
 @router.get("/events", response_model=list[Event])

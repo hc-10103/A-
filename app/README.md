@@ -93,4 +93,5 @@ Flutter 3.50부터 Material 위젯은 `package:material_ui/material_ui.dart`에�
 - [ ] 알림(내일 아침 추천 시간 알림)
 - [x] (C) 코스 경유지 카카오 장소 검색 핀 (경로 선 좌표와 구분)
 - [ ] (C) 공식 코스 경로 좌표 수집·검증 후 실제 경로 선 표시
+- [ ] (C) 백엔드 `/api/routes/custom` 연결 후 사용자 목표거리·행사장 회피 선택 반영
 - [ ] 배포용 https 백엔드 주소 (지금은 개발용 http 허용: Android `usesCleartextTraffic`, iOS `NSAllowsLocalNetworking`)

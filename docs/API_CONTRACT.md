@@ -48,6 +48,18 @@
 
 공식 코스 목록 (`shared/courses.json`).
 
+## GET /api/routes/custom
+
+검증된 보행로 구간 그래프(`shared/trail_network.json`)에서 목표 거리 근처의 순환 경로를 조합합니다.
+
+| Query | 설명 |
+|---|---|
+| `target_distance_km` | 목표 거리(0 초과, 최대 50km) |
+| `avoid_lat`, `avoid_lng` | 선택. 회피할 행사장 중심 WGS84 좌표. 두 값이 모두 있어야 적용 |
+| `avoid_radius_m` | 회피 반경(기본 250m) |
+
+검증된 좌표와 보행 가능 여부가 확인된 구간만 사용합니다. 현재 네트워크 파일은 비어 있어 `status: "network_unavailable"`과 빈 `routes`를 반환합니다. 이 경우 클라이언트는 공식 코스 추천을 유지해야 합니다. 반경 회피는 지도상 거리 조건이며, 소음이나 실제 인파를 예측하는 기능은 아닙니다.
+
 ## GET /api/events?date=YYYY-MM-DD&demo_mode=true
 
 해당 날짜 행사·공지. `date` 생략 시 오늘(KST). 실데이터 모드는 서울시 도시데이터 행사(기간 필터) + 오늘 날짜면 재난문자 공지.
