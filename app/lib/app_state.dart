@@ -17,8 +17,9 @@ class AppState extends ChangeNotifier {
 
   Goal goal = const Goal();
 
-  /// 시연 모드: 백엔드 샘플 데이터 사용 (실데이터는 서버에 API 키가 있어야 함)
-  bool demoMode = true;
+  /// 기본은 실데이터 (서버의 .env API 키로 호출). 시연 모드는 설정에서 켜는 샘플 데이터.
+  /// 실데이터를 못 받으면 홈에서 '시연 모드로 보기'를 제안한다 (값을 지어내지 않음).
+  bool demoMode = false;
 
   RecommendationResponse? data;
   bool loading = false;

@@ -1,5 +1,6 @@
 // 여러 안드로이드 화면 크기·글자 크기에서 화면이 넘치지 않는지 (RenderFlex overflow 등) 확인한다.
 // 데이터는 백엔드 시연 모드 응답을 그대로 저장한 것 (test/fixtures).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,15 @@ import 'fakes.dart';
 const _phones = [('small 360x640', 360.0, 640.0), ('S22 384x832', 384.0, 832.0), ('tall 412x915', 412.0, 915.0)];
 
 final _rec = File('test/fixtures/recommendations_demo.json').readAsBytesSync();
+
+/// 실데이터 응답(2026-11-30 공유 서버) + 카드에 주의사항 줄이 생기도록 긴 주의사항을 덧붙인 것
+final _live = () {
+  final j = jsonDecode(File('test/fixtures/recommendations_live.json').readAsStringSync()) as Map<String, dynamic>;
+  for (final r in j['recommendations'] as List) {
+    (r['cautions'] as List).addAll(['영하 기온입니다. 보온과 미끄럼에 유의하세요', '심야 시간대입니다. 공원 개방·조명 여부를 공식 안내로 확인하세요']);
+  }
+  return utf8.encode(jsonEncode(j));
+}();
 final _courses = File('test/fixtures/courses.json').readAsBytesSync();
 
 /// GPS 스트림이 열리자마자 실패하는 기기 (권한 문제 등) → '위치 켜기' 카드가 가장 길다
@@ -37,7 +47,7 @@ void main() {
   ];
 
   for (final ((name, w, h), scale, brokenGps) in cases) {
-    testWidgets('$name text×$scale${brokenGps ? ' gps-error' : ''}: no overflow', (tester) async {
+    testWidgets('$name text×$scale${brokenGps ? ' live-data gps-error' : ' demo-data'}: no overflow', (tester) async {
       final problems = <String>[];
       final original = FlutterError.onError;
       FlutterError.onError = (d) => problems.add(d.exceptionAsString().split('\n').first);
@@ -57,7 +67,7 @@ void main() {
         });
 
         final client = MockClient(
-          (req) async => http.Response.bytes(req.url.path == '/api/courses' ? _courses : _rec, 200, headers: {'content-type': 'application/json'}),
+          (req) async => http.Response.bytes(req.url.path == '/api/courses' ? _courses : (brokenGps ? _live : _rec), 200, headers: {'content-type': 'application/json'}),
         );
         final state = AppState(
           api: ApiClient(client: client, baseUrl: 'http://test'),
@@ -69,8 +79,11 @@ void main() {
         check('home');
 
         // 시작 버튼이 첫 화면 안에 보여야 한다 (스크롤 없이)
+        // 기본 글자 크기에서는 시작 버튼이 스크롤 없이 하단 탭 위에 보여야 한다.
+        // (작은 폰 + 큰 글씨는 홈이 스크롤되는 것을 허용)
+        final navTop = tester.getTopLeft(find.byType(NavigationBar)).dy;
         final startBottom = tester.getBottomLeft(find.text('시작')).dy;
-        if (startBottom > h) where ??= 'home: 시작 button off-screen (${startBottom.round()} > ${h.round()})';
+        if (scale == 1.0 && startBottom > navTop) where ??= 'home: 시작 hidden behind nav (${startBottom.round()} > ${navTop.round()})';
 
         await tester.tap(find.text('코스'));
         await tester.pump(const Duration(milliseconds: 500));
@@ -86,6 +99,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
+        await tester.ensureVisible(find.text('시작'));
+        await tester.pump();
         await tester.tap(find.text('시작'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
