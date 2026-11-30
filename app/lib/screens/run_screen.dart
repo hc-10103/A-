@@ -10,6 +10,7 @@ import '../models.dart';
 import '../run_tracker.dart';
 import '../theme.dart';
 import '../widgets/course_map.dart';
+import '../widgets/park_map.dart';
 
 class RunScreen extends StatefulWidget {
   const RunScreen({super.key, required this.course, required this.location});
@@ -222,10 +223,11 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     final progress = (course.distanceKm <= 0 ? 0.0 : _t.km / course.distanceKm).clamp(0.0, 1.0);
     return Column(children: [
       Expanded(
-        child: CourseMap(
+        child: ParkMapView(
           course: course,
           tone: MapTone.dark,
           badgePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 72, right: 16),
+          togglePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 72, left: 16),
         ),
       ),
       Container(

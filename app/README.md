@@ -30,6 +30,12 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000 # iOS 시뮬레이�
 - 시연 모드는 설정(ⓘ)에서 켠다. DEMO 배지는 서버 응답이 샘플일 때만 붙는다.
 - 앱(네이티브)은 브라우저가 아니라 백엔드 CORS 설정과 무관하다.
 
+### 카카오맵
+
+- `app/.env`(커밋 금지, `.gitignore`)에 `KAKAO_JS_KEY=<JavaScript 키>`와 `API_BASE_URL=...`을 넣고 `flutter run --dart-define-from-file=.env`로 실행한다.
+- 카카오 디벨로퍼스 → 앱 → 플랫폼 키 → JavaScript 키 → **JavaScript SDK 도메인**에 `http://localhost:5173`이 등록돼 있어야 한다 (앱 WebView의 출처, `lib/widgets/park_map.dart`의 `_kakaoOrigin`).
+- 키가 없으면 개략도만 나온다. 코스 좌표가 검증되기 전이라 실제 지도에는 코스 선을 그리지 않는다.
+
 ## 테스트
 
 ```bash

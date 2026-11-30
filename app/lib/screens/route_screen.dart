@@ -6,7 +6,7 @@ import '../app_state.dart';
 import '../course_route.dart';
 import '../models.dart';
 import '../theme.dart';
-import '../widgets/course_map.dart';
+import '../widgets/park_map.dart';
 
 class RouteScreen extends StatefulWidget {
   const RouteScreen({super.key, required this.state, required this.onStart});
@@ -47,10 +47,10 @@ class _RouteScreenState extends State<RouteScreen> {
           Expanded(
             flex: 11,
             child: Stack(fit: StackFit.expand, children: [
-              CourseMap(
+              ParkMapView(
                 course: course,
-                badgeAlignment: Alignment.topRight,
                 badgePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 18, right: 16),
+                togglePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, left: canPop ? 72 : 16),
               ),
               if (canPop)
                 Positioned(
