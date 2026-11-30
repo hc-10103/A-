@@ -2,9 +2,8 @@
 
 올림픽공원 러닝 추천 앱. 웹이 아니라 모바일 앱만 대상으로 한다. 화면 구성은 디자인 캔버스 "OLPARK RUN Flutter 앱"을 따른다.
 
-- 홈: 오늘 추천을 문장으로 보여주고 큰 **시작** 버튼 하나로 출발. 비·위험 대기질이면 '쉬어가요' 화면으로 바뀜
-- 목표: 큰 버튼 3번(운동·거리·시간대)으로 끝나는 입력
-- 코스: 개략도 지도 + 공식 경유지 순서 + 코스 전환
+- 러닝 탭: **시작** → 2·3·5km 중 하나 → 바로 달리기. 거리에 가장 가까운 공식 코스를 고르고, 짧으면 같은 코스를 더 달린다 (`course_facts.dart` planRun, 초기 설계값). 지금 날씨·대기가 위험할 때만 한 줄 경고
+- 산책 탭: 언제 걸을지(아침·오후·저녁·아무 때나) 고르면 그 시간대 공원 조건 + 가장 추천하는 코스 1개 + 코스별 장단점(걷는 시간, 화장실·큰길 소음은 OSM 기준 추정, 공식 설명). 코스를 누르면 지도·경로 (`walk_screen.dart`, rankWalks)
 - 러닝 중: GPS로 잰 거리(km)를 큰 숫자로, 시간·페이스·남은 거리, 옆으로 밀면 지도. 일시정지 → 끝내기 → 요약
 
 ## 실행
@@ -62,7 +61,9 @@ lib/
   location.dart        위치 접근 (geolocator) — 화면은 LocationSource 인터페이스만 사용
   run_tracker.dart     시간 + GPS 거리·페이스 계산
   widgets/course_map.dart, widgets/info_sheet.dart
-  screens/home_screen.dart, goal_screen.dart, route_screen.dart, run_screen.dart
+  course_facts.dart    코스별 화장실·소음(OSM 추정), 러닝 거리→코스, 산책 순위 규칙 (초기 설계값)
+  widgets/cards.dart   추천·행사·상태 카드
+  screens/home_screen.dart(러닝), walk_screen.dart(산책), route_screen.dart(코스 지도), run_screen.dart(달리기·걷기 중)
 ```
 
 Flutter 3.50부터 Material 위젯은 `package:material_ui/material_ui.dart`에서 가져온다 (`flutter/material.dart`는 deprecated).

@@ -47,6 +47,12 @@ class RunTracker extends ChangeNotifier {
   Duration get elapsed => _watch.elapsed;
   double get km => meters / 1000;
 
+  /// 실제로 지나온 길 (받아들인 위치만, 기기 안에서만 씀). 지도에 걸어온 길로 그린다.
+  final trail = <GeoFix>[];
+
+  /// 가장 최근 위치
+  GeoFix? get position => trail.isEmpty ? null : trail.last;
+
   /// km당 평균 페이스. 50m 이상 달려야 계산한다 (그 전엔 값이 크게 튐).
   Duration? get pacePerKm {
     if (meters < 50) return null;
@@ -114,7 +120,12 @@ class RunTracker extends ChangeNotifier {
         _last = last; // 튄 점은 버리고 이전 지점 유지
         return;
       }
-      if (d >= minStepM) meters += d;
+      if (d >= minStepM) {
+        meters += d;
+        trail.add(f);
+      }
+    } else {
+      trail.add(f);
     }
     notifyListeners();
   }

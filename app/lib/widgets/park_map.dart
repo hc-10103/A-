@@ -14,10 +14,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:http/http.dart' as http;
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models.dart';
+import '../course_facts.dart';
+import '../foot_route.dart';
 import '../course_route.dart';
 import '../theme.dart';
 import 'course_map.dart';
@@ -37,7 +38,11 @@ class ParkMapView extends StatefulWidget {
     this.tone = MapTone.light,
     this.togglePadding = const EdgeInsets.all(12),
     this.badgePadding = const EdgeInsets.all(12),
+    this.trail = const [],
   });
+
+  /// 달리는 중 걸어온 길 (위도, 경도). 있으면 실제 지도에 주황 점선과 내 위치를 그린다.
+  final List<(double, double)> trail;
 
   final Course course;
   final MapTone tone;
@@ -68,6 +73,7 @@ class _ParkMapViewState extends State<ParkMapView> {
             officialKm: widget.course.distanceKm,
             waypoints: routeOf(widget.course).waypoints,
             anchors: courseLoopAnchors[widget.course.id] ?? const [],
+            trail: widget.trail,
             onFallback: () => setState(() => _real = false),
           )
         else
@@ -83,43 +89,6 @@ class _ParkMapViewState extends State<ParkMapView> {
     );
   }
 }
-
-/// 경유지 이름이 없는 순환 코스의 기준점 (경도, 위도).
-/// KSPO 공식 산책·조깅 코스 안내의 코스 지도 그림(분홍 선)을 보고, 그 선이 지나는 OSM 길 위에 고른 점이다.
-/// 앱은 이 점들을 순서대로 OSM 도보 길찾기로 이어 '추정 경로'로 보여준다. 공식 좌표가 아니다.
-/// 토성의 길: 공식 코스 지도 그림이 아직 없어(사이트 미게시) 몽촌토성 규모(남북 약 730m·동서 약 540m)와
-/// 공식 설명 '몽촌토성 순환로'에 맞는 OSM 둘레 길 위에 고른 점이다. OSM 기준 약 2.46km (공식 2.21km).
-const courseLoopAnchors = <String, List<(double, double)>>{
-  'earthen-wall-road': [
-    (127.121545, 37.523829),
-    (127.122778, 37.523063),
-    (127.123703, 37.522035),
-    (127.124217, 37.520975),
-    (127.121709, 37.518364),
-    (127.120722, 37.516896),
-    (127.119386, 37.517467),
-    (127.118770, 37.519343),
-    (127.118091, 37.520647),
-    (127.118667, 37.522117),
-    (127.120106, 37.523225),
-  ],
-  'youth-road': [
-    (127.117416, 37.521208),
-    (127.117416, 37.522990),
-    (127.118843, 37.524144),
-    (127.121750, 37.525245),
-    (127.123600, 37.525245),
-    (127.125714, 37.524354),
-    (127.127168, 37.522886),
-    (127.127036, 37.520159),
-    (127.126507, 37.518061),
-    (127.124393, 37.517432),
-    (127.122014, 37.517275),
-    (127.119900, 37.516226),
-    (127.117786, 37.516908),
-    (127.116861, 37.518795),
-  ],
-};
 
 /// 카카오맵 앱이 있으면 앱의 도보 길찾기로, 없으면 카카오맵 웹 길찾기로 연다.
 /// 출발지는 지정하지 않아 카카오맵이 현재 위치에서 시작한다 (앱이 위치를 넘기지 않음).
@@ -238,6 +207,7 @@ class _KakaoMap extends StatefulWidget {
     required this.onFallback,
     this.background = false,
     this.anchors = const [],
+    this.trail = const [],
   });
   final bool dark;
 
@@ -250,6 +220,9 @@ class _KakaoMap extends StatefulWidget {
 
   /// 경유지 이름이 없는 순환 코스: 기준점(경도, 위도)을 따라 한 바퀴 (courseLoopAnchors)
   final List<(double, double)> anchors;
+
+  /// 걸어온 길 (위도, 경도)
+  final List<(double, double)> trail;
   final VoidCallback onFallback;
 
   @override
@@ -281,10 +254,23 @@ class _KakaoMapState extends State<_KakaoMap> {
     });
   }
 
+  @override
+  void didUpdateWidget(_KakaoMap old) {
+    super.didUpdateWidget(old);
+    if (old.trail.length != widget.trail.length) _pushTrail();
+  }
+
+  /// 걸어온 길(주황 점선)과 내 위치(점)를 지도에 그린다
+  void _pushTrail() {
+    if (_load != _Load.ready || widget.trail.isEmpty) return;
+    _web.runJavaScript('window.setTrail && setTrail(${jsonEncode([for (final t in widget.trail) [t.$1, t.$2]])})');
+  }
+
   void _set(_Load l) {
     if (!mounted) return;
     _timeout?.cancel();
     setState(() => _load = l);
+    if (l == _Load.ready) _pushTrail();
     // 배경 지도는 실패 카드를 띄우지 않고 바로 개략도로
     if (l == _Load.failed && widget.background) widget.onFallback();
   }
@@ -292,30 +278,9 @@ class _KakaoMapState extends State<_KakaoMap> {
   /// 핀 좌표(공식 순서)를 OSM 도보 길찾기에 넘겨 실제 산책로를 따라가는 추정 경로를 받는다.
   /// 보내는 것은 공원 안 장소 좌표뿐이고 사용자 위치는 보내지 않는다.
   Future<void> _route(String coords) async {
-    if (!RegExp(r'^[0-9.,;]+$').hasMatch(coords)) return;
-    Object? result;
-    try {
-      final res = await http
-          .get(
-            Uri.parse('https://routing.openstreetmap.de/routed-foot/route/v1/foot/$coords?overview=full&geometries=geojson'),
-            headers: {'User-Agent': 'OLPARK-RUN-MVP/0.1 (student project)'},
-          )
-          .timeout(const Duration(seconds: 10));
-      final d = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      final r = (d['routes'] as List).first as Map<String, dynamic>;
-      if (d['code'] == 'Ok') {
-        result = {
-          'meters': r['distance'],
-          'seconds': r['duration'],
-          'coords': (r['geometry'] as Map)['coordinates'],
-          'legs': [
-            for (final leg in r['legs'] as List) {'m': (leg as Map)['distance'], 's': leg['duration']},
-          ],
-        };
-      }
-    } catch (_) {}
+    final r = await fetchFootRoute(coords);
     if (!mounted) return;
-    await _web.runJavaScript('window.onRoute(${jsonEncode(result)})');
+    await _web.runJavaScript('window.onRoute(${jsonEncode(r?.toJson())})');
   }
 
   void _onPinTap(String message) {
@@ -375,7 +340,11 @@ class _KakaoMapState extends State<_KakaoMap> {
 <html><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>html,body,#map{margin:0;padding:0;width:100%;height:100%;}
+<style>
+/* 지도 위 글자도 앱과 같은 G마켓 산스 (SIL OFL 1.1, 웹폰트 CDN) — 못 받으면 기본 글꼴 */
+@font-face{font-family:GmarketSans;font-weight:500;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff) format('woff');}
+@font-face{font-family:GmarketSans;font-weight:700;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff) format('woff');}
+html,body,#map{margin:0;padding:0;width:100%;height:100%;font-family:GmarketSans,sans-serif;}
 /* 바탕 지도를 연하게: 경로·번호가 먼저 보이게 (경로·번호는 img 가 아니라 영향 없음) */
 #map img{filter:saturate(.4) brightness(1.08) contrast(.85);}</style>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=$kakaoJsKey&autoload=false&libraries=services"
@@ -428,7 +397,7 @@ class _KakaoMapState extends State<_KakaoMap> {
       function notice(text) {
         if (background) return;
         var box = document.createElement('div');
-        box.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:26px;max-width:calc(100% - 24px);box-sizing:border-box;background:#fffffff2;color:#111613;padding:6px 12px;border-radius:999px;font:600 12px/1.35 sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0002;z-index:10';
+        box.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:26px;max-width:calc(100% - 24px);box-sizing:border-box;background:#fffffff2;color:#111613;padding:6px 12px;border-radius:999px;font:500 12px/1.35 GmarketSans,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0002;z-index:10';
         box.textContent = text;
         document.body.appendChild(box);
       }
@@ -437,6 +406,19 @@ class _KakaoMapState extends State<_KakaoMap> {
         notice(text);
         MapStatus.postMessage('ready:' + found + '/' + waypointNames.length);
       }
+
+      var trailLine = null, meDot = null;
+      window.setTrail = function (pts) {
+        var path = pts.map(function (p) { return new kakao.maps.LatLng(p[0], p[1]); });
+        if (trailLine) trailLine.setMap(null);
+        trailLine = new kakao.maps.Polyline({ map: map, path: path, strokeWeight: 5, strokeColor: '#F07A1A', strokeOpacity: 0.95, strokeStyle: 'shortdash', zIndex: 4 });
+        var last = path[path.length - 1];
+        if (!meDot) {
+          var el = document.createElement('div');
+          el.style.cssText = 'width:16px;height:16px;border-radius:8px;background:#F07A1A;border:3px solid #fff;box-shadow:0 0 0 6px #F07A1A33';
+          meDot = new kakao.maps.CustomOverlay({ map: map, position: last, zIndex: 5, content: el });
+        } else meDot.setPosition(last);
+      };
 
       // 핀을 공식 순서대로 놓고, OSM 도보 길찾기로 실제 산책로를 따라가는 추정 경로를 그린다.
       // 직선으로 잇지 않는다. 공식 코스 선이 아니므로 '추정'과 거리를 함께 표시한다.
@@ -480,7 +462,7 @@ class _KakaoMapState extends State<_KakaoMap> {
         var el = document.createElement('div');
         el.style.cssText = background
           ? 'width:14px;height:14px;border-radius:7px;background:#0F3D2A;border:2.5px solid #fff;box-shadow:0 1px 4px #0004'
-          : 'background:#111613;color:#fff;border:2px solid #fff;border-radius:8px;padding:3px 8px;font:700 11px sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0003';
+          : 'background:#111613;color:#fff;border:2px solid #fff;border-radius:8px;padding:3px 8px;font:700 11px GmarketSans,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0003';
         if (!background) el.textContent = '출발·도착';
         new kakao.maps.CustomOverlay({ map: map, position: position, zIndex: 3, content: el });
       }
@@ -494,14 +476,14 @@ class _KakaoMapState extends State<_KakaoMap> {
         var el = document.createElement('div');
         el.style.cssText = 'display:flex;align-items:center;gap:4px;transform:translateX(-14px);cursor:pointer';
         var dot = document.createElement('div');
-        dot.style.cssText = 'min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#0F3D2A;color:#fff;border:2.5px solid #fff;font:700 13px/23px sans-serif;text-align:center;box-shadow:0 2px 6px #0004';
+        dot.style.cssText = 'min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#0F3D2A;color:#fff;border:2.5px solid #fff;font:700 13px/23px GmarketSans,sans-serif;text-align:center;box-shadow:0 2px 6px #0004';
         dot.textContent = orderLabel;
         el.appendChild(dot);
         if (!background) {
           // 이름은 아래 경유지 목록에 있으니 지도에는 출발점 표시만
           if (isStart || isEnd) {
             var tag = document.createElement('div');
-            tag.style.cssText = 'background:#111613;color:#fff;border-radius:8px;padding:3px 7px;font:700 11px sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0003';
+            tag.style.cssText = 'background:#111613;color:#fff;border-radius:8px;padding:3px 7px;font:700 11px GmarketSans,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0003';
             tag.textContent = isStart && isEnd ? '출발·도착' : isStart ? '출발' : '도착';
             el.appendChild(tag);
           }
@@ -518,7 +500,7 @@ class _KakaoMapState extends State<_KakaoMap> {
         new kakao.maps.Polyline({ map: map, path: path, strokeWeight: background ? 4 : 6, strokeColor: '#0F6B42', strokeOpacity: background ? 0.75 : 0.95, zIndex: 2 });
         if (!background) {
           var credit = document.createElement('div');
-          credit.style.cssText = 'position:absolute;right:6px;bottom:6px;font:10px sans-serif;color:#444;background:#ffffffcc;padding:1px 4px;border-radius:4px;z-index:10';
+          credit.style.cssText = 'position:absolute;right:6px;bottom:6px;font:10px GmarketSans,sans-serif;color:#444;background:#ffffffcc;padding:1px 4px;border-radius:4px;z-index:10';
           credit.textContent = '경로 © OpenStreetMap';
           document.body.appendChild(credit);
         }

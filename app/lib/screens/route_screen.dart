@@ -9,16 +9,20 @@ import '../theme.dart';
 import '../widgets/park_map.dart';
 
 class RouteScreen extends StatefulWidget {
-  const RouteScreen({super.key, required this.state, required this.onStart});
+  const RouteScreen({super.key, required this.state, required this.onStart, this.initialCourseId, this.walking = false});
   final AppState state;
   final void Function(Course course) onStart;
+
+  /// 처음 보여줄 코스 (산책 탭에서 누른 코스)
+  final String? initialCourseId;
+  final bool walking;
 
   @override
   State<RouteScreen> createState() => _RouteScreenState();
 }
 
 class _RouteScreenState extends State<RouteScreen> {
-  String? _selectedId;
+  late String? _selectedId = widget.initialCourseId;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +157,7 @@ class _RouteScreenState extends State<RouteScreen> {
                     onPressed: () => widget.onStart(course),
                     icon: const Icon(Icons.play_arrow),
                     // 공식 코스 이름은 모두 '~길'(받침 ㄹ)로 끝나 조사는 '로'
-                    label: Text('${course.name}로 시작', style: const TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
+                    label: Text(widget.walking ? '${course.name} 산책 시작' : '${course.name}로 시작', style: const TextStyle(fontSize: 17, fontFamily: kBold, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ]),

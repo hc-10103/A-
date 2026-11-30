@@ -83,23 +83,20 @@ void main() {
         final startBottom = tester.getBottomLeft(find.text('시작')).dy;
         if (scale == 1.0 && startBottom > navTop) where ??= 'home: 시작 hidden behind nav (${startBottom.round()} > ${navTop.round()})';
 
-        await tester.tap(find.text('코스'));
+        await tester.tap(find.text('산책').last);
         await tester.pump(const Duration(milliseconds: 500));
-        check('courses tab');
-        await tester.tap(find.text('러닝'));
+        check('walk tab');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -1500));
         await tester.pump(const Duration(milliseconds: 500));
-
-        await tester.tap(find.text('5km'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        check('goal');
-        tester.state<NavigatorState>(find.byType(Navigator)).pop();
-        await tester.pump();
+        check('walk tab scrolled');
+        await tester.tap(find.text('러닝').last);
         await tester.pump(const Duration(milliseconds: 500));
 
-        await tester.ensureVisible(find.text('시작'));
-        await tester.pump();
         await tester.tap(find.text('시작'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        check('distance pick');
+        await tester.tap(find.text('5km', findRichText: true));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         check('run');

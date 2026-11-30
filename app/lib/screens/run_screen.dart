@@ -5,16 +5,34 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../course_facts.dart';
+import '../foot_route.dart';
 import '../location.dart';
 import '../models.dart';
 import '../run_tracker.dart';
 import '../theme.dart';
 import '../widgets/course_map.dart';
 import '../widgets/park_map.dart';
+import '../widgets/run_map_3d.dart';
 
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.course, required this.location});
+  const RunScreen({super.key, required this.course, required this.location, this.targetKm, this.planLabel, this.walking = false, this.free = false, this.courseLine});
   final Course course;
+
+  /// 목표 거리 (러닝 탭에서 고른 2·3·5km). 없으면 코스 한 바퀴.
+  final double? targetKm;
+
+  /// '젊음의 길 1바퀴 3.15km' 처럼 어떻게 달릴지 한 줄
+  final String? planLabel;
+
+  /// 산책 탭에서 시작했으면 문구를 '걷기'로
+  final bool walking;
+
+  /// 공원에서 멀어 코스 없이 거리만 재는 자유 러닝
+  final bool free;
+
+  /// 코스 추정 경로를 미리 알고 있으면 (테스트용). 없으면 OSM 도보 길찾기로 받는다.
+  final List<List<double>>? courseLine;
   final LocationSource location;
 
   @override
@@ -28,9 +46,29 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   int _page = 0;
   bool _hint = true;
 
+  /// 코스 추정 경로 ([경도, 위도]) — 코스에서 벗어났는지 볼 때 쓴다
+  List<List<double>>? _courseLine;
+
+  List<(double, double)> get _trail => [for (final f in _t.trail) (f.lat, f.lng)];
+
+  /// 지금 위치가 코스 추정 경로에서 offCourseMeters 넘게 떨어졌는지
+  bool get _offCourse {
+    final p = _t.position;
+    final line = _courseLine;
+    if (widget.free || p == null || line == null) return false;
+    return metersToLine(p.lat, p.lng, line) > offCourseMeters;
+  }
+
   @override
   void initState() {
     super.initState();
+    _courseLine = widget.courseLine;
+    final pts = coursePoints[widget.course.id];
+    if (!widget.free && pts != null && _courseLine == null) {
+      fetchFootRoute(loopCoords(pts)).then((r) {
+        if (mounted && r != null) setState(() => _courseLine = r.coords);
+      });
+    }
     WidgetsBinding.instance.addObserver(this);
     _t.addListener(_refresh);
     _t.start();
@@ -72,7 +110,8 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           _SummaryRow('거리', gps ? '${_t.km.toStringAsFixed(2)} km' : '위치 기록 없음'),
           _SummaryRow('시간', formatDuration(_t.elapsed)),
           _SummaryRow('평균 페이스', gps ? '${formatPace(_t.pacePerKm)} /km' : '—'),
-          _SummaryRow('코스', '${widget.course.name} ${widget.course.distanceKm.toStringAsFixed(2)}km'),
+          _SummaryRow('목표', '${_target.toStringAsFixed(2)} km'),
+          _SummaryRow('코스', _plan),
         ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('확인'))],
       ),
@@ -84,9 +123,9 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('러닝을 끝낼까요?'),
+        title: Text(widget.walking ? '산책을 끝낼까요?' : '러닝을 끝낼까요?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('계속 달리기')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(widget.walking ? '계속 걷기' : '계속 달리기')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('끝내기')),
         ],
       ),
@@ -94,7 +133,9 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
     return ok ?? false;
   }
 
-  double get _remainingKm => (widget.course.distanceKm - _t.km).clamp(0, double.infinity).toDouble();
+  double get _target => widget.targetKm ?? widget.course.distanceKm;
+  String get _plan => widget.planLabel ?? '${widget.course.name} ${widget.course.distanceKm.toStringAsFixed(2)}km';
+  double get _remainingKm => (_target - _t.km).clamp(0, double.infinity).toDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +217,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   Widget _statsPage(Course course) {
     final gps = _t.gpsOn;
     final big = gps ? _t.km.toStringAsFixed(2) : formatDuration(_t.elapsed);
-    final bigLabel = gps ? '킬로미터' : '달린 시간';
+    final bigLabel = gps ? '킬로미터' : (widget.walking ? '걸은 시간' : '달린 시간');
     return SafeArea(
       child: Column(children: [
         const SizedBox(height: 84), // 위쪽 '옆으로 밀면…' 안내 자리
@@ -187,12 +228,13 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
                 _Stat(value: _remainingKm.toStringAsFixed(2), label: '남은 km'),
               ]
             : [
-                _Stat(value: course.distanceKm.toStringAsFixed(2), label: '코스 km'),
+                _Stat(value: _target.toStringAsFixed(2), label: '목표 km'),
                 const _Stat(value: '—', label: '달린 거리', dim: true),
                 const _Stat(value: '—', label: '페이스', dim: true),
               ]),
         const SizedBox(height: 16),
         _GpsStatus(tracker: _t, onOpenSettings: () => widget.location.openSettings(_t.access!)),
+        if (_offCourse) ...[const SizedBox(height: 8), const _OffCourseChip()],
         const SizedBox(height: 8),
         if (_t.paused) const Text('일시정지됨', style: TextStyle(fontSize: 15, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.lime)),
         // 큰 숫자는 남는 높이를 다 쓰고, 화면이 짧으면(작은 폰·큰 글씨) 그만큼 줄어든다
@@ -210,7 +252,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         ),
         Text(bigLabel, maxLines: 1, style: const TextStyle(fontSize: 20, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.brandSub)),
         const SizedBox(height: 12),
-        Text('${course.name} ${course.distanceKm.toStringAsFixed(2)}km', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: C.brandSub)),
+        Text(_plan, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: C.brandSub)),
         const SizedBox(height: 16),
         // 아래 버튼(일시정지·기록/지도) 자리
         const SizedBox(height: 180),
@@ -220,15 +262,28 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
 
   Widget _mapPage(Course course) {
     final gps = _t.gpsOn;
-    final progress = (course.distanceKm <= 0 ? 0.0 : _t.km / course.distanceKm).clamp(0.0, 1.0);
+    final progress = (_target <= 0 ? 0.0 : _t.km / _target).clamp(0.0, 1.0);
+    final pos = _t.position;
+    final top = MediaQuery.paddingOf(context).top;
     return Column(children: [
       Expanded(
-        child: ParkMapView(
-          course: course,
-          tone: MapTone.dark,
-          badgePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 72, right: 16),
-          togglePadding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 72, left: 16),
-        ),
+        child: Stack(fit: StackFit.expand, children: [
+          if (widget.free)
+            // 코스가 없으니 나를 따라가는 3D 지도 + 걸어온 길
+            webMapsAvailable
+                ? RunMap3D(me: pos == null ? null : (pos.lat, pos.lng), courseId: null, trail: _trail)
+                : const Center(child: Text('자유 러닝 · 지도 없음', style: TextStyle(color: C.brandSub)))
+          else
+            ParkMapView(
+              course: course,
+              tone: MapTone.dark,
+              trail: _trail,
+              badgePadding: EdgeInsets.only(top: top + 72, right: 16),
+              togglePadding: EdgeInsets.only(top: top + 72, left: 16),
+            ),
+          if (_offCourse)
+            Positioned(left: 16, right: 16, top: top + 124, child: const _OffCourseChip(long: true)),
+        ]),
       ),
       Container(
         color: C.brand,
@@ -236,7 +291,7 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
         child: Column(children: [
           if (gps)
             Semantics(
-              label: '코스 진행률 ${(progress * 100).round()}퍼센트',
+              label: '목표 진행률 ${(progress * 100).round()}퍼센트',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(99),
                 child: LinearProgressIndicator(value: progress, minHeight: 6, color: C.lime, backgroundColor: Colors.white24),
@@ -246,9 +301,9 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           Row(children: [
             _Tile(value: formatDuration(_t.elapsed), label: '시간'),
             const SizedBox(width: 8),
-            _Tile(value: gps ? _t.km.toStringAsFixed(2) : '—', label: '달린 km'),
+            _Tile(value: gps ? _t.km.toStringAsFixed(2) : '—', label: widget.walking ? '걸은 km' : '달린 km'),
             const SizedBox(width: 8),
-            _Tile(value: gps ? _remainingKm.toStringAsFixed(2) : course.distanceKm.toStringAsFixed(2), label: gps ? '남은 km' : '코스 km'),
+            _Tile(value: gps ? _remainingKm.toStringAsFixed(2) : _target.toStringAsFixed(2), label: gps ? '남은 km' : '목표 km'),
           ]),
         ]),
       ),
@@ -364,6 +419,31 @@ class _Tile extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// 코스 추정 경로에서 벗어났을 때 (걸어온 길은 지도에 주황 점선)
+class _OffCourseChip extends StatelessWidget {
+  const _OffCourseChip({this.long = false});
+  final bool long;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: const Color(0xFFF07A1A), borderRadius: BorderRadius.circular(long ? 14 : 99)),
+      child: Row(mainAxisSize: long ? MainAxisSize.max : MainAxisSize.min, children: [
+        const Icon(Icons.alt_route, color: Colors.white, size: 18),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            long ? '코스에서 벗어났어요 · 걸어온 길을 주황 점선으로 보여드려요' : '코스에서 벗어났어요 · 지도에서 걸어온 길 보기',
+            style: const TextStyle(fontSize: 13, fontFamily: kBold, fontWeight: FontWeight.w700, color: Colors.white),
+          ),
+        ),
+      ]),
+    ),
+  );
 }
 
 class _RoundButton extends StatelessWidget {
