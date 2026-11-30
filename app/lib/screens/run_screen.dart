@@ -9,6 +9,7 @@ import '../course_facts.dart';
 import '../foot_route.dart';
 import '../location.dart';
 import '../models.dart';
+import '../run_history.dart';
 import '../run_tracker.dart';
 import '../theme.dart';
 import '../widgets/course_map.dart';
@@ -16,7 +17,7 @@ import '../widgets/park_map.dart';
 import '../widgets/run_map_3d.dart';
 
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.course, required this.location, this.targetKm, this.planLabel, this.walking = false, this.free = false, this.courseLine});
+  const RunScreen({super.key, required this.course, required this.location, this.targetKm, this.planLabel, this.walking = false, this.free = false, this.courseLine, this.onSave});
   final Course course;
 
   /// 목표 거리 (러닝 탭에서 고른 2·3·5km). 없으면 코스 한 바퀴.
@@ -35,6 +36,9 @@ class RunScreen extends StatefulWidget {
   final List<List<double>>? courseLine;
   final LocationSource location;
 
+  /// 끝낼 때 기록을 저장한다 (성공하면 true). 없으면 저장하지 않는다.
+  final Future<bool> Function(RunRecord record)? onSave;
+
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
@@ -45,6 +49,8 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   Timer? _tick;
   int _page = 0;
   bool _hint = true;
+  final DateTime _startedAt = DateTime.now();
+  bool _finished = false;
 
   /// 코스 추정 경로 ([경도, 위도]) — 코스에서 벗어났는지 볼 때 쓴다
   List<List<double>>? _courseLine;
@@ -100,8 +106,28 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
   void _toggle() => _t.paused ? _t.resume() : _t.pause();
 
   Future<void> _finish() async {
+    if (_finished) return; // 끝내기를 두 번 눌러도 기록은 한 번만
+    _finished = true;
     _t.finish();
     final gps = _t.gpsOn && _t.meters > 0;
+    final meters = gps ? _t.meters : null;
+    String? saved;
+    if (widget.onSave != null) {
+      if (!worthSaving(_t.elapsed, meters)) {
+        saved = '1분이 안 돼서 기록에 남기지 않았어요';
+      } else {
+        final ok = await widget.onSave!(RunRecord(
+          startedAt: _startedAt,
+          walking: widget.walking,
+          title: _plan,
+          duration: _t.elapsed,
+          meters: meters,
+          targetKm: widget.free ? null : _target,
+        ));
+        saved = ok ? '기록 탭에 저장했어요' : '기록을 저장하지 못했어요';
+      }
+    }
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
@@ -112,6 +138,10 @@ class _RunScreenState extends State<RunScreen> with WidgetsBindingObserver {
           _SummaryRow('평균 페이스', gps ? '${formatPace(_t.pacePerKm)} /km' : '—'),
           _SummaryRow('목표', '${_target.toStringAsFixed(2)} km'),
           _SummaryRow('코스', _plan),
+          if (saved != null) ...[
+            const SizedBox(height: 8),
+            Text(saved, style: const TextStyle(fontSize: 13, color: C.muted)),
+          ],
         ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('확인'))],
       ),

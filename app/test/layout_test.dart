@@ -11,6 +11,7 @@ import 'package:olpark_run/api.dart';
 import 'package:olpark_run/app_state.dart';
 import 'package:olpark_run/location.dart';
 import 'package:olpark_run/main.dart';
+import 'package:olpark_run/run_history.dart';
 
 import 'fakes.dart';
 
@@ -70,6 +71,9 @@ void main() {
         final state = AppState(
           api: ApiClient(client: client, baseUrl: 'http://test'),
           location: brokenGps ? _BrokenGps() : FakeLocation(),
+          history: MemoryRunHistory()
+            ..add(RunRecord(startedAt: DateTime.now(), walking: false, title: '연인의 길 1바퀴 + 0.7km 더 (아주 긴 코스 이름 확인)', duration: const Duration(hours: 1, minutes: 2, seconds: 3), meters: 12345, targetKm: 5))
+            ..add(RunRecord(startedAt: DateTime.now(), walking: true, title: '호반의 길 1.30km', duration: const Duration(minutes: 25))),
         );
         await tester.pumpWidget(OlparkRunApp(state: state));
         await state.load();
@@ -89,6 +93,9 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -1500));
         await tester.pump(const Duration(milliseconds: 500));
         check('walk tab scrolled');
+        await tester.tap(find.text('기록').last);
+        await tester.pump(const Duration(milliseconds: 500));
+        check('history tab');
         await tester.tap(find.text('러닝').last);
         await tester.pump(const Duration(milliseconds: 500));
 

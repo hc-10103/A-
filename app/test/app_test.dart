@@ -10,6 +10,7 @@ import 'package:olpark_run/location.dart';
 import 'package:olpark_run/course_facts.dart';
 import 'package:olpark_run/main.dart';
 import 'package:olpark_run/models.dart';
+import 'package:olpark_run/run_history.dart';
 import 'package:olpark_run/screens/run_screen.dart';
 
 import 'fakes.dart';
@@ -53,8 +54,11 @@ Map<String, dynamic> _response({bool unsafeTop = false, bool live = false}) => {
       'disclaimer': '혼잡도는 공원 단위입니다.',
     };
 
-AppState _state(http.Client client, {LocationSource? location}) =>
-    AppState(api: ApiClient(client: client, baseUrl: 'http://test'), location: location ?? FakeLocation());
+AppState _state(http.Client client, {LocationSource? location, RunHistory? history}) => AppState(
+      api: ApiClient(client: client, baseUrl: 'http://test'),
+      location: location ?? FakeLocation(),
+      history: history ?? MemoryRunHistory(),
+    );
 
 const _courses = [
   {'id': 'earthen-wall-road', 'name': '토성의 길', 'distance_km': 2.21, 'description': '몽촌토성 순환로 코스입니다. 백제 유적·잔디밭 조망.', 'map_url': null},
@@ -278,7 +282,8 @@ void main() {
   });
   testWidgets('run with GPS shows kilometres, pace and a finish summary', (tester) async {
     final gps = FakeLocation();
-    await _pump(tester, _state(_backend(), location: gps));
+    final history = MemoryRunHistory();
+    await _pump(tester, _state(_backend(), location: gps, history: history));
     await tester.tap(find.text('시작'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('5km', findRichText: true));
@@ -301,9 +306,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('수고했어요!'), findsOneWidget);
     expect(find.text('0.20 km'), findsOneWidget);
+    expect(find.text('기록 탭에 저장했어요'), findsOneWidget);
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
     expect(find.text('시작'), findsOneWidget);
+
+    // 폰에 저장된 기록: 거리·코스가 그대로 남고, 기록 탭에 보인다
+    final saved = await history.all();
+    expect(saved, hasLength(1));
+    expect(saved.single.walking, isFalse);
+    expect(saved.single.meters, closeTo(200, 1));
+    expect(saved.single.title, '연인의 길 1바퀴 + 0.7km 더');
+    expect(saved.single.targetKm, 5);
+    await tester.tap(find.text('기록').last);
+    await tester.pumpAndSettle();
+    expect(find.text('지난 기록'), findsOneWidget);
+    expect(find.text('연인의 길 1바퀴 + 0.7km 더'), findsOneWidget);
+    expect(find.text('0.20 km'), findsOneWidget);
   });
 
   testWidgets('run without location permission falls back to time only', (tester) async {
@@ -324,7 +343,54 @@ void main() {
     await tester.tap(find.text('끝내기'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('위치 기록 없음'), findsOneWidget);
+    // 1분도 안 되고 거리도 없으면 잘못 누른 것으로 보고 남기지 않는다
+    expect(find.text('1분이 안 돼서 기록에 남기지 않았어요'), findsOneWidget);
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('기록').last);
+    await tester.pumpAndSettle();
+    expect(find.text('아직 기록이 없어요'), findsOneWidget);
   });
+
+  testWidgets('history tab: weekly and monthly totals, details, delete', (tester) async {
+    final history = MemoryRunHistory();
+    final now = DateTime.now();
+    await history.add(RunRecord(startedAt: now, walking: false, title: '젊음의 길 3.15km', duration: const Duration(minutes: 18), meters: 3000, targetKm: 3.15));
+    await history.add(RunRecord(startedAt: now, walking: true, title: '호반의 길 1.30km', duration: const Duration(minutes: 25)));
+    await _pump(tester, _state(_backend(), history: history));
+    await tester.tap(find.text('기록').last);
+    await tester.pumpAndSettle();
+    expect(find.text('이번 주'), findsOneWidget);
+    expect(find.text('이번 달'), findsOneWidget);
+    expect(find.text('3.0 km'), findsNWidgets(2)); // 거리 없는 산책은 거리 합계에서 빠진다
+    expect(find.text('2회 · 43:00'), findsNWidgets(2));
+    expect(find.text('3.00 km'), findsOneWidget);
+    expect(find.text('18:00 · 6\'00"'), findsOneWidget);
+    expect(find.text('시간만'), findsOneWidget); // 위치 없는 기록은 거리를 지어내지 않음
+
+    await tester.tap(find.text('호반의 길 1.30km'));
+    await tester.pumpAndSettle();
+    expect(find.text('위치 기록 없음'), findsOneWidget);
+    await tester.tap(find.text('이 기록 지우기'));
+    await tester.pumpAndSettle();
+    expect(find.text('기록을 지웠어요'), findsOneWidget);
+    expect(find.text('호반의 길 1.30km'), findsNothing);
+    expect(await history.all(), hasLength(1));
+  });
+
+  testWidgets('history tab: a broken store says so instead of crashing', (tester) async {
+    await _pump(tester, _state(_backend(), history: _BrokenHistory()));
+    await tester.tap(find.text('기록').last);
+    await tester.pumpAndSettle();
+    expect(find.text('기록을 불러오지 못했어요'), findsOneWidget);
+  });
+}
+
+class _BrokenHistory implements RunHistory {
+  @override
+  Future<List<RunRecord>> all() => Future.error(StateError('db'));
+  @override
+  Future<RunRecord> add(RunRecord r) => Future.error(StateError('db'));
+  @override
+  Future<void> remove(int id) => Future.error(StateError('db'));
 }

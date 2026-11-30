@@ -4,12 +4,14 @@ import 'api.dart';
 import 'course_facts.dart';
 import 'location.dart';
 import 'models.dart';
+import 'run_history.dart';
 
 /// 앱 전체 상태: 러닝(지금 바로)·산책(고른 시간대) 추천 결과. 화면들은 이 객체를 듣기만 한다.
 class AppState extends ChangeNotifier {
-  AppState({ApiClient? api, LocationSource? location})
+  AppState({ApiClient? api, LocationSource? location, RunHistory? history})
       : api = api ?? ApiClient(),
-        location = location ?? const GeolocatorSource();
+        location = location ?? const GeolocatorSource(),
+        history = history ?? SqliteRunHistory();
 
   final ApiClient api;
 
@@ -109,6 +111,45 @@ class AppState extends ChangeNotifier {
     final recs = d?.recommendations ?? const [];
     if (recs.isEmpty) return null;
     return ([...recs]..sort((a, b) => a.timeIso.compareTo(b.timeIso))).first;
+  }
+
+  // ---------------------------------------------------------------- 기록 (폰 안에만 저장)
+  final RunHistory history;
+  List<RunRecord> records = const [];
+
+  /// 기록을 아직 안 읽었으면 null
+  bool? historyLoaded;
+  bool historyError = false;
+
+  Future<void> loadHistory() async {
+    try {
+      records = await history.all();
+      historyError = false;
+    } catch (_) {
+      historyError = true;
+    }
+    historyLoaded = true;
+    notifyListeners();
+  }
+
+  /// 저장에 성공하면 true. 실패해도 러닝 결과 화면은 그대로 보여준다.
+  Future<bool> saveRecord(RunRecord r) async {
+    try {
+      final saved = await history.add(r);
+      records = [saved, ...records]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> deleteRecord(RunRecord r) async {
+    final id = r.id;
+    if (id == null) return;
+    await history.remove(id);
+    records = records.where((x) => x.id != id).toList();
+    notifyListeners();
   }
 
   Future<void> setGoal(Goal next) async {
