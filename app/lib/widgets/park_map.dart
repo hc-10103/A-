@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models.dart';
@@ -76,6 +77,16 @@ class _ParkMapViewState extends State<ParkMapView> {
       ),
     ]);
   }
+}
+
+/// 카카오맵 앱이 있으면 앱의 도보 길찾기로, 없으면 카카오맵 웹 길찾기로 연다.
+/// 출발지는 지정하지 않아 카카오맵이 현재 위치에서 시작한다 (앱이 위치를 넘기지 않음).
+Future<void> openWalkingRoute({required String name, required double lat, required double lng}) async {
+  final app = Uri.parse('kakaomap://route?ep=$lat,$lng&by=FOOT');
+  try {
+    if (await launchUrl(app, mode: LaunchMode.externalNonBrowserApplication)) return;
+  } catch (_) {}
+  await launchUrl(Uri.parse('https://map.kakao.com/link/to/${Uri.encodeComponent(name)},$lat,$lng'), mode: LaunchMode.externalApplication);
 }
 
 /// 러닝 탭(홈) 배경용 흐린 지도: 카카오맵 + 경유지 번호 핀만, 손으로 조작하지 않음.
@@ -191,6 +202,8 @@ class _KakaoMapState extends State<_KakaoMap> {
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(widget.dark ? C.brand : C.ground)
+      // 핀을 누르면 그 장소까지 카카오맵 도보 길찾기를 열 수 있게
+      ..addJavaScriptChannel('PinTap', onMessageReceived: (m) => _onPinTap(m.message))
       ..addJavaScriptChannel('MapStatus', onMessageReceived: (m) => _set(m.message.startsWith('ready:') ? _Load.ready : _Load.failed))
       // baseUrl 이 카카오에 등록한 JavaScript SDK 도메인과 같아야 한다
       ..loadHtmlString(_html(), baseUrl: _kakaoOrigin);
@@ -205,6 +218,44 @@ class _KakaoMapState extends State<_KakaoMap> {
     setState(() => _load = l);
     // 배경 지도는 실패 카드를 띄우지 않고 바로 개략도로
     if (l == _Load.failed && widget.background) widget.onFallback();
+  }
+
+  void _onPinTap(String message) {
+    if (!mounted || widget.background) return;
+    final Map<String, dynamic> pin;
+    try {
+      pin = jsonDecode(message) as Map<String, dynamic>;
+    } catch (_) {
+      return;
+    }
+    final name = '${pin['name']}';
+    final lat = (pin['lat'] as num).toDouble();
+    final lng = (pin['lng'] as num).toDouble();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('${pin['order']} $name', style: const TextStyle(fontFamily: kBold, fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          const Text(
+            '핀은 장소 검색 위치예요. 실제로 걸을 수 있는 길은 카카오맵이 안내해요.',
+            style: TextStyle(fontSize: 14, height: 1.4, color: C.body),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: C.ink, minimumSize: const Size.fromHeight(54), shape: const StadiumBorder()),
+            onPressed: () {
+              Navigator.pop(c);
+              openWalkingRoute(name: name, lat: lat, lng: lng);
+            },
+            icon: const Icon(Icons.directions_walk),
+            label: const Text('카카오맵에서 걸어서 길찾기', style: TextStyle(fontFamily: kBold, fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -232,12 +283,6 @@ class _KakaoMapState extends State<_KakaoMap> {
   };
   var parkBounds = { minLat: 37.514, maxLat: 37.529, minLng: 127.112, maxLng: 127.133 };
 
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
   try {
     kakao.maps.load(function () {
       var center = new kakao.maps.LatLng(${_parkCenter.lat}, ${_parkCenter.lng});
@@ -261,7 +306,7 @@ class _KakaoMapState extends State<_KakaoMap> {
           var pinNotice = document.createElement('div');
           pinNotice.style.cssText = 'position:absolute;left:12px;right:12px;bottom:28px;background:#ffffffed;color:#24342e;padding:8px 12px;border-radius:10px;font:12px/1.4 sans-serif;text-align:center;box-shadow:0 2px 8px #0002;z-index:10';
           pinNotice.textContent = waypointNames.length
-            ? found + '/' + waypointNames.length + '개 경유지 핀 · 장소 대표 위치이며 코스 경로선은 아님'
+            ? found + '/' + waypointNames.length + '개 경유지 · 핀을 누르면 걸어서 길찾기 · 핀은 장소 위치(경로 아님)'
             : '공식 안내에 개별 경유지가 없어 핀을 표시하지 않았어요';
           document.body.appendChild(pinNotice);
           MapStatus.postMessage('ready:' + found + '/' + waypointNames.length);
@@ -290,13 +335,15 @@ class _KakaoMapState extends State<_KakaoMap> {
                 searchNext(index + 1);
                 return;
               }
-              new kakao.maps.Marker({ map: map, position: position, title: orderLabel + ' ' + displayName });
-              new kakao.maps.CustomOverlay({
-                map: map,
-                position: position,
-                yAnchor: 1.35,
-                content: '<div style="background:#183b31;color:#fff;border:2px solid #fff;border-radius:14px;padding:4px 8px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 7px #0004">' + orderLabel + ' ' + escapeHtml(displayName) + '</div>'
-              });
+              var pin = JSON.stringify({ order: orderLabel, name: item.names[0], lat: Number(hit.y), lng: Number(hit.x) });
+              var tap = function () { PinTap.postMessage(pin); };
+              var marker = new kakao.maps.Marker({ map: map, position: position, title: orderLabel + ' ' + displayName, clickable: true });
+              kakao.maps.event.addListener(marker, 'click', tap);
+              var label = document.createElement('div');
+              label.style.cssText = 'background:#183b31;color:#fff;border:2px solid #fff;border-radius:14px;padding:4px 8px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 7px #0004;cursor:pointer';
+              label.textContent = orderLabel + ' ' + displayName;
+              label.onclick = tap;
+              new kakao.maps.CustomOverlay({ map: map, position: position, yAnchor: 1.35, clickable: true, content: label });
               bounds.extend(position);
               found += item.orders.length;
             }
