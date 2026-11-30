@@ -171,7 +171,7 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Text('러닝', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontFamily: kBold, fontWeight: FontWeight.w900, fontSize: 34)),
         ),
-        if (state.data?.isDemo ?? state.demoMode) const _DemoBadge(),
+        if ((state.data?.isDemo ?? state.demoMode) || state.demoLocation) const _DemoBadge(),
         IconButton(tooltip: '데이터 출처와 설정', onPressed: () => showInfoSheet(context, state), icon: const Icon(Icons.info_outline)),
       ],
     ),
@@ -241,6 +241,20 @@ class _HereLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = state;
+    if (s.demoLocation) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: C.demo, borderRadius: BorderRadius.circular(99)),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.science_outlined, size: 16, color: Colors.white),
+            SizedBox(width: 6),
+            Flexible(child: Text('시연 위치 · 올림픽공원 곰말다리 앞', style: TextStyle(fontSize: 13, color: Colors.white))),
+          ]),
+        ),
+      );
+    }
     final String text;
     IconData icon = Icons.near_me;
     if (s.locating) {

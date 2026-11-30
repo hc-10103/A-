@@ -162,7 +162,7 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Text('산책', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontFamily: kBold, fontWeight: FontWeight.w900, fontSize: 34)),
         ),
-        if (state.walkData?.isDemo ?? state.demoMode)
+        if ((state.walkData?.isDemo ?? state.demoMode) || state.demoLocation)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: C.demo, borderRadius: BorderRadius.circular(99)),
@@ -227,6 +227,7 @@ class _HereNote extends StatelessWidget {
         ),
       ]);
     }
+    if (s.demoLocation) return const _Note(icon: Icons.science_outlined, text: '시연 위치(올림픽공원 곰말다리 앞)에서 코스까지 직선거리로 골라요. 실제 위치가 아니에요.');
     return const _Note(icon: Icons.near_me, text: '내 위치에서 코스까지 직선거리로 골라요. 위치는 휴대폰 안에서만 쓰고 보내지 않아요.');
   }
 }

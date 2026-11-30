@@ -50,6 +50,14 @@ class _Body extends StatelessWidget {
               value: state!.demoMode,
               onChanged: state!.loading ? null : state!.setDemoMode,
             ),
+          if (state != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('시연 위치', style: TextStyle(fontFamily: kBold, fontWeight: FontWeight.w700)),
+              subtitle: const Text('실제 위치 대신 올림픽공원 곰말다리 앞에 있는 것처럼 보여줘요. 달린 거리는 실제 GPS로 재요.'),
+              value: state!.demoLocation,
+              onChanged: state!.setDemoLocation,
+            ),
           if (d != null) ...[
             const Divider(),
             const Text('출처', style: TextStyle(fontSize: 14, fontFamily: kBold, fontWeight: FontWeight.w700, color: C.muted)),

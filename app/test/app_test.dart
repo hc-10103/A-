@@ -149,6 +149,25 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('demo location puts me at the park and is clearly marked', (tester) async {
+    final gps = FakeLocation()..here = GeoFix(lat: 37.4979, lng: 127.0276, accuracyM: 10, time: DateTime(2026, 12, 1, 9)); // 실제로는 강남
+    final state = _state(_backend(live: true), location: gps);
+    await _pump(tester, state);
+    expect(find.text('올림픽공원과 너무 멀어요!'), findsOneWidget);
+    expect(find.text('DEMO'), findsNothing);
+    state.setDemoLocation(true);
+    await tester.pumpAndSettle();
+    expect(find.text('올림픽공원과 너무 멀어요!'), findsNothing);
+    expect(find.text('시연 위치 · 올림픽공원 곰말다리 앞'), findsOneWidget);
+    expect(find.text('DEMO'), findsOneWidget); // 실데이터여도 위치가 시연이면 표시
+    await tester.tap(find.text('시작'));
+    await tester.pumpAndSettle();
+    expect(find.text('토성의 길'), findsOneWidget); // 공원 코스로 추천
+    state.setDemoLocation(false);
+    await tester.pumpAndSettle();
+    expect(find.text('올림픽공원과 너무 멀어요!'), findsOneWidget);
+  });
+
   testWidgets('run tab: inside the park says so', (tester) async {
     final gps = FakeLocation()..here = GeoFix(lat: 37.5207, lng: 127.1214, accuracyM: 10, time: DateTime(2026, 12, 1, 9));
     await _pump(tester, _state(_backend(), location: gps));

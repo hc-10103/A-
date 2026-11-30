@@ -67,18 +67,32 @@ class AppState extends ChangeNotifier {
     if (p == WalkPref.nearest && walkPrefs.contains(p) && here == null) locate();
   }
 
-  /// '가장 가까운 길'에 쓰는 내 위치 (기기 안에서만 씀, 서버로 보내지 않음)
-  GeoFix? here;
+  /// 시연용 내 위치: 올림픽공원 곰말다리 앞 (OSM '곰말다리' 근처). 실제 위치가 아님을 화면에 항상 표시한다.
+  static final demoHere = GeoFix(lat: 37.52112, lng: 127.11738, accuracyM: 10, time: DateTime(2026));
+
+  /// 켜면 실제 GPS 대신 demoHere 를 내 위치로 쓴다 (지도 가운데·가까운 길·너무 멀다 판단).
+  /// 달리는 중 거리는 여전히 실제 GPS로 잰다.
+  bool demoLocation = false;
+
+  void setDemoLocation(bool on) {
+    demoLocation = on;
+    notifyListeners();
+    if (!on && _gpsHere == null) locate();
+  }
+
+  /// 내 위치 (기기 안에서만 씀, 서버로 보내지 않음). 시연 위치가 켜져 있으면 demoHere.
+  GeoFix? get here => demoLocation ? demoHere : _gpsHere;
+  GeoFix? _gpsHere;
   LocationAccess? hereAccess;
   bool locating = false;
 
   Future<void> locate() async {
-    if (locating) return;
+    if (locating || demoLocation) return;
     locating = true;
     notifyListeners();
     try {
       hereAccess = await location.requestAccess();
-      if (hereAccess == LocationAccess.granted) here = await location.currentFix() ?? here;
+      if (hereAccess == LocationAccess.granted) _gpsHere = await location.currentFix() ?? _gpsHere;
     } finally {
       locating = false;
       notifyListeners();
