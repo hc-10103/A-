@@ -45,7 +45,7 @@ class _RouteScreenState extends State<RouteScreen> {
 
         return Column(children: [
           Expanded(
-            flex: 11,
+            flex: 13,
             child: Stack(fit: StackFit.expand, children: [
               ParkMapView(
                 course: course,
